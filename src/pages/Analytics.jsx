@@ -79,7 +79,8 @@ export default function Analytics({ repos, events }) {
                   tick={{ fontSize: 11 }}
                   tickLine={false}
                   axisLine={{ stroke: "rgba(147,163,189,.16)" }}
-                  interval={0}
+                  interval="preserveStartEnd"
+                  minTickGap={12}
                   angle={-20}
                   textAnchor="end"
                   height={60}

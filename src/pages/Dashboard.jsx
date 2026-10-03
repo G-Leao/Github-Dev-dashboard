@@ -17,6 +17,47 @@ import {
   reposByYear,
 } from "../utils/formatters";
 
+const Icon = ({ children }) => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const ICON_REPOS = (
+  <Icon>
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="9" r="2.5" />
+    <path d="M6 8.5v7" />
+    <path d="M18 11.5c0 3-3 3.5-8 4.5" />
+  </Icon>
+);
+
+const ICON_FOLLOWERS = (
+  <Icon>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+    <path d="M16 4.6a3.2 3.2 0 0 1 0 6.2" />
+    <path d="M18 14.3c1.9.8 3 2.6 3 5.7" />
+  </Icon>
+);
+
+const ICON_STARS = (
+  <Icon>
+    <path d="M12 3.5l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.9l6-.9z" />
+  </Icon>
+);
+
 export default function Dashboard({ user, repos }) {
   const years = reposByYear(repos);
   return (
@@ -24,17 +65,17 @@ export default function Dashboard({ user, repos }) {
       <ProfileCard user={user} />
       <div className="grid-3">
         <StatCard
-          icon="📦"
+          icon={ICON_REPOS}
           value={formatNumber(user.public_repos)}
           label="Repositórios"
         />
         <StatCard
-          icon="👥"
+          icon={ICON_FOLLOWERS}
           value={formatNumber(user.followers)}
           label="Seguidores"
         />
         <StatCard
-          icon="⭐"
+          icon={ICON_STARS}
           value={formatNumber(totalStars(repos))}
           label="Stars recebidas"
         />
