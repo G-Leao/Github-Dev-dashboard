@@ -60,10 +60,8 @@ const ITEMS = [
 ];
 
 export default function Sidebar({ page, onChange }) {
-  const activeIndex = Math.max(
-    0,
-    ITEMS.findIndex(([id]) => id === page),
-  );
+  const foundIndex = ITEMS.findIndex(([id]) => id === page);
+  const activeIndex = Math.max(0, foundIndex);
 
   return (
     <nav className="sidebar glass" aria-label="Navegação principal">
@@ -76,7 +74,10 @@ export default function Sidebar({ page, onChange }) {
         </span>
       </div>
 
-      <div className="nav-list" style={{ "--active": activeIndex }}>
+      <div
+        className={`nav-list${foundIndex < 0 ? " no-active" : ""}`}
+        style={{ "--active": activeIndex }}
+      >
         <span className="nav-caption">Workspace</span>
         <span className="nav-indicator" aria-hidden="true" />
         {ITEMS.map(([id, label]) => (
