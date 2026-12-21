@@ -1,6 +1,7 @@
 import SearchBar from "./SearchBar";
+import AuthMenu from "./AuthMenu";
 
-export default function Header({ onSearch, user, displayName, onLogin, onProfile, onLogout }) {
+export default function Header({ onSearch }) {
   return (
     <header className="header glass">
       <div className="header-title">
@@ -8,25 +9,7 @@ export default function Header({ onSearch, user, displayName, onLogin, onProfile
         <h1>GitHub Dev Dashboard</h1>
       </div>
       <SearchBar onSearch={onSearch} />
-      {onLogin &&
-        (user ? (
-          <div className="account">
-            <button
-              className="btn ghost account-name"
-              onClick={onProfile}
-              title="Meu perfil"
-            >
-              {displayName || user.email}
-            </button>
-            <button className="btn ghost" onClick={onLogout}>
-              Sair
-            </button>
-          </div>
-        ) : (
-          <button className="btn ghost" onClick={onLogin}>
-            Entrar
-          </button>
-        ))}
+      <AuthMenu />
     </header>
   );
 }

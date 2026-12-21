@@ -1,153 +1,94 @@
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from "recharts";
+import { useOutletContext } from "react-router-dom";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import Heatmap from "../components/Heatmap";
+import LoadingSkeleton from "../components/LoadingSkeleton";
+import { ErrorState } from "../components/StateMessage";
+import { axis, tooltipStyle } from "../components/ChartTheme";
+import useApi from "../hooks/useApi";
+import { api } from "../services/api";
+import { formatDay } from "../utils/formatters";
 
-import ActivityChart from "../components/ActivityChart";
-import { topRepos } from "../utils/formatters";
+const WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
-export default function Analytics({ repos, events }) {
-  // Conta os commits realizados em cada projeto
-  const commitsByRepo = events
-    .filter((event) => event.type === "PushEvent")
-    .reduce((acc, event) => {
-      const repoName = event.repo?.name;
+export default function Analytics() {
+  const { login } = useOutletContext();
+  const { data, error, loading, reload } = useApi((s) => api.activity(login, s), [login]);
+  if (loading) return <LoadingSkeleton />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
 
-      if (!repoName) return acc;
-
-      const payload = event.payload || {};
-
-      // A API pública de eventos nem sempre devolve a lista de commits do push.
-      // Nesse caso usamos o total informado e, na ausência dele, cada push
-      // passa a valer 1 (antes o gráfico ficava vazio em branco).
-      const commits =
-        payload.commits?.length ?? payload.distinct_size ?? payload.size ?? 1;
-
-      acc[repoName] = (acc[repoName] || 0) + commits;
-
-      return acc;
-    }, {});
-
-  // Junta os commits com os dados dos repositórios
-  const topCommits = repos
-    .map((repo) => ({
-      name: repo.name,
-      commits: commitsByRepo[repo.full_name] || 0,
-    }))
-    .filter((repo) => repo.commits > 0)
-    .sort((a, b) => b.commits - a.commits)
-    .slice(0, 8);
+  const w = data.window;
+  const commits = data.commits_by_repo.slice(0, 8).map((c) => ({ name: c.repo.split("/").pop(), commits: c.commits }));
+  const weekday = data.distributions.weekday.map((n, i) => ({ name: WEEKDAYS[i], eventos: n }));
+  const period = w.first ? `${formatDay(w.first)} a ${formatDay(w.last)} (${w.days} dias, ${w.events} eventos públicos)` : "sem eventos";
 
   return (
     <div className="stack">
       <section className="glass card">
-        <h2>Commits por projeto (90 dias)</h2>
-
-        {topCommits.length === 0 ? (
-          <p className="chart-empty muted">
-            Nenhum push registrado nos últimos 90 dias. Envie um push ou busque
-            outro desenvolvedor.
-          </p>
+        <h2>Commits por projeto</h2>
+        <p className="muted small">Janela real dos eventos públicos retornados pelo GitHub: {period}. O GitHub limita esse histórico a cerca de 90 dias e 300 eventos.</p>
+        {commits.length === 0 ? (
+          <p className="chart-empty muted">Nenhum push registrado na janela de eventos disponível.</p>
         ) : (
           <div className="chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={topCommits}
-                margin={{ top: 10, right: 14, bottom: 4, left: -8 }}
-              >
-                <defs>
-                  <linearGradient id="commitBars" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#56d364" />
-                    <stop offset="55%" stopColor="#2ea043" />
-                    <stop offset="100%" stopColor="#196c2e" />
-                  </linearGradient>
-                </defs>
-
-                <CartesianGrid
-                  stroke="rgba(147,163,189,.12)"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="name"
-                  stroke="#64748b"
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={{ stroke: "rgba(147,163,189,.16)" }}
-                  interval="preserveStartEnd"
-                  minTickGap={12}
-                  angle={-20}
-                  textAnchor="end"
-                  height={60}
-                />
-
-                <YAxis
-                  allowDecimals={false}
-                  stroke="#64748b"
-                  tickLine={false}
-                  axisLine={false}
-                  width={38}
-                />
-
-                <Tooltip
-                  cursor={{ fill: "rgba(63,185,80,.08)" }}
-                  contentStyle={{
-                    background: "rgba(10,16,28,.96)",
-                    border: "1px solid rgba(63,185,80,.28)",
-                    borderRadius: 12,
-                    boxShadow: "0 18px 40px rgba(0,0,0,.5)",
-                    fontSize: 12,
-                  }}
-                  labelStyle={{
-                    color: "#94a3bd",
-                    fontSize: 11,
-                    fontFamily: "var(--mono)",
-                  }}
-                  formatter={(value) => [`${value} commits`, "Atividade"]}
-                />
-
-                <Bar
-                  dataKey="commits"
-                  fill="url(#commitBars)"
-                  radius={[7, 7, 0, 0]}
-                  maxBarSize={54}
-                />
+              <BarChart data={commits} margin={{ top: 10, right: 14, bottom: 4, left: -8 }}>
+                <defs><linearGradient id="commitBars" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#56d364" /><stop offset="100%" stopColor="#196c2e" /></linearGradient></defs>
+                <CartesianGrid stroke="rgba(147,163,189,.12)" vertical={false} />
+                <XAxis dataKey="name" {...axis} tick={{ fontSize: 11 }} axisLine={{ stroke: "rgba(147,163,189,.16)" }} angle={-20} textAnchor="end" height={60} />
+                <YAxis allowDecimals={false} {...axis} axisLine={false} width={38} />
+                <Tooltip {...tooltipStyle} cursor={{ fill: "rgba(63,185,80,.08)" }} formatter={(v) => [`${v} commits`, "Atividade"]} />
+                <Bar dataKey="commits" fill="url(#commitBars)" radius={[7, 7, 0, 0]} maxBarSize={54} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+        )}
+        {commits.length > 0 && (
+          <details className="alt-table"><summary>Ver como tabela</summary>
+            <table><thead><tr><th scope="col">Repositório</th><th scope="col">Commits</th></tr></thead>
+              <tbody>{commits.map((c) => <tr key={c.name}><th scope="row">{c.name}</th><td>{c.commits}</td></tr>)}</tbody></table>
+          </details>
         )}
       </section>
 
       <div className="grid-2">
         <section className="glass card">
-          <h2>🔥 Mais populares</h2>
-
-          <ol className="popular">
-            {topRepos(repos).map((r) => (
-              <li key={r.id}>
-                <a href={r.html_url} target="_blank" rel="noreferrer">
-                  {r.name}
-                </a>
-
-                <span className="muted">
-                  ⭐ {r.stargazers_count} · 🍴 {r.forks_count}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <h2>Consistência</h2>
+          <ul className="kv">
+            <li><span>Sequência atual</span><strong>{data.streaks.current} dia(s)</strong></li>
+            <li><span>Maior sequência</span><strong>{data.streaks.longest} dia(s)</strong></li>
+            <li><span>Semanas ativas (52)</span><strong>{data.consistency.active_weeks} ({Math.round(data.consistency.ratio * 100)}%)</strong></li>
+            <li><span>Dias ativos por semana</span><strong>{data.consistency.avg_active_days_per_week}</strong></li>
+          </ul>
+          <p className="muted small">Base: {data.basis === "contributions" ? "calendário de contribuições do GitHub" : "eventos públicos recentes"}.</p>
         </section>
-
         <section className="glass card">
-          <h2>Atividade</h2>
-
-          <ActivityChart events={events} />
+          <h2>Eventos por dia da semana</h2>
+          <div className="chart small-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weekday} margin={{ top: 10, right: 14, bottom: 4, left: -8 }}>
+                <XAxis dataKey="name" {...axis} axisLine={false} />
+                <YAxis allowDecimals={false} {...axis} axisLine={false} width={30} />
+                <Tooltip {...tooltipStyle} formatter={(v) => [v, "eventos"]} />
+                <Bar dataKey="eventos" fill="#55d6e8" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </section>
       </div>
+
+      <section className="glass card">
+        <h2>Atividade recente</h2>
+        <Heatmap grid={data.grid} unit="eventos" label="Eventos públicos nas últimas 8 semanas" />
+        <p className="muted small">Cada célula conta eventos públicos de qualquer tipo, não apenas commits.</p>
+      </section>
+
+      {data.calendar && (
+        <section className="glass card">
+          <h2>Contribuições no último ano</h2>
+          <Heatmap grid={data.calendar.grid} unit="contribuições" label="Calendário de contribuições" monthly={data.calendar.monthly} />
+          <p className="muted small">Total no período: {data.calendar.total} contribuições.</p>
+        </section>
+      )}
     </div>
   );
 }

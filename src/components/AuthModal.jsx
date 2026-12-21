@@ -1,169 +1,61 @@
 import { useState } from "react";
 
 const MESSAGES = {
-  invalid_credentials: "E-mail ou senha incorretos.",
-  email_not_confirmed: "Confirme seu e-mail antes de entrar.",
-  user_already_exists: "Este e-mail já tem cadastro.",
-  weak_password: "Senha fraca. Use pelo menos 6 caracteres.",
-  same_password: "A nova senha deve ser diferente da atual.",
-  over_email_send_rate_limit: "Muitos e-mails enviados. Tente mais tarde.",
-  over_request_rate_limit: "Muitas tentativas. Aguarde um pouco.",
+  INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
+  EMAIL_TAKEN: "Este e-mail já tem cadastro.",
+  VALIDATION_ERROR: "Confira o e-mail e use uma senha com pelo menos 8 caracteres.",
+  RATE_LIMITED: "Muitas tentativas. Aguarde um pouco.",
+  NETWORK: "Não foi possível falar com o servidor.",
 };
 
-const TITLES = {
-  login: "Entrar",
-  signup: "Criar conta",
-  forgot: "Recuperar senha",
-  recovery: "Definir nova senha",
-};
+const friendlyError = (error) => MESSAGES[error?.code] || "Não foi possível concluir. Tente novamente.";
 
-const SUBMIT_LABELS = {
-  login: "Entrar",
-  signup: "Cadastrar",
-  forgot: "Enviar link",
-  recovery: "Salvar senha",
-};
-
-function friendlyError(error) {
-  return MESSAGES[error.code] || "Não foi possível concluir. Tente novamente.";
-}
-
-export default function AuthModal({
-  recovery,
-  onClose,
-  onSignIn,
-  onSignUp,
-  onOAuth,
-  onReset,
-  onUpdatePassword,
-}) {
-  const [formMode, setFormMode] = useState("login");
+export default function AuthModal({ githubEnabled, onClose, onSignIn, onSignUp }) {
+  const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
-
-  // Vindo do link de recuperação, o modal só mostra a nova senha.
-  const mode = recovery ? "recovery" : formMode;
-
-  function changeMode(next) {
-    setFormMode(next);
-    setMessage(null);
-  }
+  const signup = mode === "signup";
 
   async function submit(event) {
     event.preventDefault();
     setBusy(true);
     setMessage(null);
-
-    let result;
-    if (mode === "recovery") result = await onUpdatePassword(password);
-    else if (mode === "forgot") result = await onReset(email.trim());
-    else if (mode === "signup") result = await onSignUp(email.trim(), password);
-    else result = await onSignIn(email.trim(), password);
+    const { error } = await (signup ? onSignUp : onSignIn)(email.trim(), password);
     setBusy(false);
-
-    const { data, error } = result;
-    if (error) {
-      setMessage({ error: true, text: friendlyError(error) });
-    } else if (mode === "forgot") {
-      setMessage({
-        text: "Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha.",
-      });
-    } else if (mode === "signup" && !data.session) {
-      setMessage({ text: "Conta criada! Confirme o e-mail que enviamos para entrar." });
-    } else if (mode !== "recovery") {
-      onClose();
-    }
+    if (error) setMessage(friendlyError(error));
+    else onClose();
   }
-
-  async function oauth(provider) {
-    setMessage(null);
-    const { error } = await onOAuth(provider);
-    if (error) setMessage({ error: true, text: friendlyError(error) });
-  }
-
-  const showEmail = mode !== "recovery";
-  const showPassword = mode !== "forgot";
-  const showProviders = mode === "login" || mode === "signup";
 
   return (
-    <div className="modal-backdrop" onClick={recovery ? undefined : onClose}>
-      <form
-        className="glass card auth-modal"
-        onSubmit={submit}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2>{TITLES[mode]}</h2>
+    <div className="modal-backdrop" onClick={onClose}>
+      <form className="glass card auth-modal" onSubmit={submit} onClick={(e) => e.stopPropagation()}
+        role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <h2 id="auth-title">{signup ? "Criar conta" : "Entrar"}</h2>
 
-        {showProviders && (
+        {githubEnabled && (
           <>
-            <button className="btn ghost" type="button" onClick={() => oauth("google")}>
-              Continuar com Google
-            </button>
-            <button className="btn ghost" type="button" onClick={() => oauth("github")}>
-              Continuar com GitHub
-            </button>
+            <a className="btn ghost" href="/api/v1/auth/github">Continuar com GitHub</a>
             <p className="muted auth-divider">ou use e-mail e senha</p>
           </>
         )}
 
-        {showEmail && (
-          <input
-            type="email"
-            required
-            placeholder="E-mail"
-            aria-label="E-mail"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        )}
-        {showPassword && (
-          <input
-            type="password"
-            required
-            minLength={6}
-            placeholder={mode === "recovery" ? "Nova senha" : "Senha"}
-            aria-label={mode === "recovery" ? "Nova senha" : "Senha"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        )}
+        <input type="email" required autoComplete="email" placeholder="E-mail" aria-label="E-mail"
+          value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} />
+        <input type="password" required minLength={signup ? 8 : 1} maxLength={128} placeholder="Senha" aria-label="Senha"
+          autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+        {signup && <p className="muted small">Mínimo de 8 caracteres.</p>}
 
-        {message && (
-          <p className={message.error ? "auth-error" : "muted"}>{message.text}</p>
-        )}
+        {message && <p className="auth-error" role="alert">{message}</p>}
 
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? "Aguarde..." : SUBMIT_LABELS[mode]}
-        </button>
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Aguarde..." : signup ? "Cadastrar" : "Entrar"}</button>
 
         <div className="auth-links">
-          {mode === "login" && (
-            <>
-              <button className="btn ghost" type="button" onClick={() => changeMode("signup")}>
-                Criar uma conta
-              </button>
-              <button className="btn ghost" type="button" onClick={() => changeMode("forgot")}>
-                Esqueci a senha
-              </button>
-            </>
-          )}
-          {mode === "signup" && (
-            <button className="btn ghost" type="button" onClick={() => changeMode("login")}>
-              Já tenho conta
-            </button>
-          )}
-          {mode === "forgot" && (
-            <button className="btn ghost" type="button" onClick={() => changeMode("login")}>
-              Voltar
-            </button>
-          )}
-          {mode === "recovery" && (
-            <button className="btn ghost" type="button" onClick={onClose}>
-              Agora não
-            </button>
-          )}
+          <button className="btn ghost" type="button" onClick={() => { setMode(signup ? "login" : "signup"); setMessage(null); }}>
+            {signup ? "Já tenho conta" : "Criar uma conta"}
+          </button>
+          <button className="btn ghost" type="button" onClick={onClose}>Cancelar</button>
         </div>
       </form>
     </div>

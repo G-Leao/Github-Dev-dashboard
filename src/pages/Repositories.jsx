@@ -1,26 +1,22 @@
 import { useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import RepositoryCard from "../components/RepositoryCard";
+import LoadingSkeleton from "../components/LoadingSkeleton";
+import { ErrorState } from "../components/StateMessage";
+import useApi from "../hooks/useApi";
+import { api } from "../services/api";
+import { useFavorites } from "../context/favorites";
 
-const SORTS = {
-  stars: (a, b) => b.stargazers_count - a.stargazers_count,
-  recent: (a, b) => new Date(b.updated_at) - new Date(a.updated_at),
-  name: (a, b) => a.name.localeCompare(b.name),
-};
+import { filterRepos } from "../utils/repoFilters";
 
-export default function Repositories({ repos, isFavorite, onToggle }) {
+export function RepositoryList({ repos, owner }) {
+  const { isFavorite, toggle } = useFavorites();
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState("all");
   const [sort, setSort] = useState("stars");
-
+  const [forks, setForks] = useState(true);
   const languages = useMemo(() => [...new Set(repos.map((r) => r.language).filter(Boolean))].sort(), [repos]);
-  const list = useMemo(
-    () =>
-      repos
-        .filter((r) => r.name.toLowerCase().includes(query.toLowerCase()))
-        .filter((r) => language === "all" || r.language === language)
-        .sort(SORTS[sort]),
-    [repos, query, language, sort]
-  );
+  const list = useMemo(() => filterRepos(repos, { query, language, sort, forks }), [repos, query, language, sort, forks]);
 
   return (
     <div className="stack">
@@ -33,17 +29,26 @@ export default function Repositories({ repos, isFavorite, onToggle }) {
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar por">
           <option value="stars">Mais estrelas</option>
-          <option value="recent">Mais recentes</option>
+          <option value="recent">Push mais recente</option>
           <option value="name">Nome (A–Z)</option>
         </select>
+        <label className="check"><input type="checkbox" checked={forks} onChange={(e) => setForks(e.target.checked)} /> Incluir forks</label>
       </div>
       {list.length === 0 ? (
         <p className="muted glass card">Nenhum repositório encontrado com esses filtros.</p>
       ) : (
         <div className="grid-cards">
-          {list.map((r) => <RepositoryCard key={r.id} repo={r} isFavorite={isFavorite(r.id)} onToggle={onToggle} />)}
+          {list.map((r) => <RepositoryCard key={r.id} repo={r} owner={owner} isFavorite={isFavorite(r.id)} onToggle={toggle} />)}
         </div>
       )}
     </div>
   );
+}
+
+export default function Repositories() {
+  const { login } = useOutletContext();
+  const { data, error, loading, reload } = useApi((s) => api.repos(login, s), [login]);
+  if (loading) return <LoadingSkeleton />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  return <RepositoryList repos={data.items} owner={login} />;
 }

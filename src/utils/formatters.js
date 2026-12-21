@@ -1,71 +1,45 @@
-export const formatNumber = (n = 0) => new Intl.NumberFormat("pt-BR").format(n);
+export const formatNumber = (n = 0) => new Intl.NumberFormat("pt-BR").format(n ?? 0);
+
 export const formatDate = (iso) =>
-  iso
-    ? new Date(iso).toLocaleDateString("pt-BR", {
-        month: "short",
-        year: "numeric",
-      })
-    : "";
+  iso ? new Date(iso).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }) : "";
 
-export function totalStars(repos) {
-  return repos.reduce((sum, r) => sum + r.stargazers_count, 0);
+export const formatDay = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR") : "");
+
+export const formatDateTime = (iso) =>
+  iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+
+export function daysAgo(iso, now = Date.now()) {
+  if (!iso) return null;
+  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000));
 }
 
-export function languageStats(repos) {
-  const counts = repos.reduce((acc, r) => {
-    if (r.language) acc[r.language] = (acc[r.language] || 0) + 1;
-    return acc;
-  }, {});
-  const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
-  return Object.entries(counts)
-    .map(([name, count]) => ({
-      name,
-      count,
-      percent: Math.round((count / total) * 100),
-    }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6);
+export function relativeDays(iso, now = Date.now()) {
+  const d = daysAgo(iso, now);
+  if (d === null) return "sem registro";
+  if (d === 0) return "hoje";
+  if (d === 1) return "ontem";
+  if (d < 60) return `há ${d} dias`;
+  if (d < 730) return `há ${Math.floor(d / 30)} meses`;
+  return `há ${Math.floor(d / 365)} anos`;
 }
 
-export function reposByYear(repos) {
-  const counts = repos.reduce((acc, r) => {
-    const y = new Date(r.created_at).getFullYear();
-    acc[y] = (acc[y] || 0) + 1;
-    return acc;
-  }, {});
-  return Object.keys(counts)
-    .sort()
-    .map((year) => ({ year, repos: counts[year] }));
+export const signed = (n) => (n > 0 ? `+${formatNumber(n)}` : formatNumber(n));
+
+export const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+export const monthLabel = (ym) => {
+  const [y, m] = ym.split("-");
+  return `${MONTHS[Number(m) - 1]}/${y.slice(2)}`;
+};
+
+export function heatLevel(n) {
+  return n === 0 ? 0 : n < 3 ? 1 : n < 6 ? 2 : n < 10 ? 3 : 4;
 }
 
-export const topRepos = (repos, n = 5) =>
-  [...repos]
-    .sort(
-      (a, b) =>
-        b.stargazers_count - a.stargazers_count ||
-        b.forks_count - a.forks_count,
-    )
-    .slice(0, n);
-
-const dayKey = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-export function activityGrid(events, weeks = 8) {
-  const counts = {};
-  events.forEach((e) => {
-    const k = dayKey(new Date(e.created_at));
-    counts[k] = (counts[k] || 0) + 1;
-  });
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const start = new Date(today);
-  start.setDate(today.getDate() - today.getDay() - (weeks - 1) * 7);
-  return Array.from({ length: weeks }, (_, w) =>
-    Array.from({ length: 7 }, (_, d) => {
-      const date = new Date(start);
-      date.setDate(start.getDate() + w * 7 + d);
-      const count = counts[dayKey(date)] || 0;
-      return { date: dayKey(date), count, future: date > today };
-    }),
-  );
+export function downloadFile(name, content, type = "text/plain") {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

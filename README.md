@@ -1,266 +1,162 @@
+<div align="center">
+
 # GitHub Dev Dashboard
 
-Uma aplicação web desenvolvida com React para explorar e analisar perfis e repositórios do GitHub através da GitHub API.
+**Análise de perfis e repositórios do GitHub com histórico, nota de saúde e um revisor assistido por IA.**
 
-O projeto transforma dados públicos de desenvolvedores em uma interface organizada, responsiva e focada em uma experiência de navegação simples, objetiva e visual.
+React · Vite · FastAPI · PostgreSQL · Gemini
 
-Além da exploração dos dados, o projeto está evoluindo para incorporar uma camada de **análise baseada em Inteligência Artificial**, permitindo que o usuário consulte uma IA especializada sobre o perfil e os repositórios analisados.
+[Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Como executar](#como-executar-sem-docker) · [Estado de verificação](#estado-de-verificação)
 
-## Tecnologias
+</div>
 
-* React
-* JavaScript
-* Vite
-* CSS
-* GitHub API
-* REST API
-* Git e GitHub
-* Inteligência Artificial
+---
+
+## Sobre o projeto
+
+O Dev Dash transforma dados públicos do GitHub em uma interface de análise: visão geral do desenvolvedor, exploração de repositórios, indicadores de atividade, evolução ao longo do tempo e uma conversa com um revisor de IA.
+
+Começou como um exercício de integração entre React e a API do GitHub, chamada direto do navegador. Hoje há um backend próprio em Python (FastAPI + PostgreSQL) que consulta o GitHub com cache, guarda snapshots diários, autentica o usuário e é o único a falar com o Gemini. A decisão está registrada em [docs/adr/0001](docs/adr/0001-backend-fastapi-postgres.md).
+
+O princípio da IA: **o código calcula, o modelo interpreta**. Números, notas e comparações vêm de Python; o modelo só os interpreta, e as instruções o proíbem de inventar o que os dados não mostram.
+
+A interface mantém o tema escuro com painéis translúcidos (azul para marca, ciano para dados, verde para semântica de atividade).
+
+## Screenshots
+
+> Ainda não há capturas de tela de dados reais no repositório. Rode o projeto, salve imagens em `docs/screenshots/` e substitua este bloco.
 
 ## Funcionalidades
 
-### GitHub Dashboard
+### Perfil
+- **Overview:** cartão do perfil, repositórios, seguidores, estrelas (forks excluídos por padrão, e isso aparece na tela), repositórios criados por ano, linguagens (por bytes de código quando há token no servidor; senão por repositório, com a base indicada) e frameworks/ferramentas detectados.
+- **Repos:** busca, filtro por linguagem, ordenação, opção de incluir forks, favoritos. Cada card abre o detalhe do repositório.
+- **Analytics:** commits por projeto e janela real dos eventos, consistência (sequências e semanas ativas), distribuição por dia da semana, mapa de calor navegável por teclado com alternativa em tabela e, com token no servidor, o calendário de contribuições de um ano.
+- **Evolução:** estrelas, seguidores e repositórios a partir de snapshots diários, com marcos. A tela informa a data do primeiro snapshot; não há dados anteriores a ele.
+- **Revisão do perfil:** nota de 0 a 100 por critérios de apresentação (bio, README de perfil, descrições, tópicos, demos, atividade), com evidência e próximos passos.
+- **Relatórios:** resumo de 30 ou 90 dias com números calculados, variação entre snapshots, download em Markdown e narrativa opcional por IA.
+- **AI Opinion:** conversa em streaming, com cancelamento, nova tentativa, conversa persistida no navegador, indicação de resposta salva e de resposta cortada.
 
-* Busca de usuários do GitHub
-* Visualização de informações do perfil
-* Listagem de repositórios
-* Exibição de informações dos projetos
-* Análise de atividade e dados públicos
-* Consumo da GitHub REST API
-* Interface responsiva
-* Componentização com React
-* Estados de carregamento
-* Tratamento de erros e dados da API
-* Dashboard focado na visualização dos dados
+### Repositório
+Nota de saúde (documentação, manutenção, engenharia, apresentação) com critérios e evidências, stack detectada, licença, sinais de testes e CI, e revisão por IA. A nota mede sinais estruturais, **não a qualidade do código**.
 
-### AI Reviewer
+### Conta
+- Contas próprias: cadastro e login com e-mail e senha (hash Argon2, sessão em cookie HttpOnly, limite de tentativas) e, opcionalmente, "Entrar com GitHub" (OAuth, escopo `read:user`; o token do GitHub não é armazenado). Tela Meu perfil com nome de exibição e troca de senha.
+- Ainda **não** há recuperação de senha por e-mail nem confirmação de e-mail (exigem um provedor de envio de e-mails).
+- Favoritos, histórico de buscas e lista de perfis acompanhados na conta; importação dos favoritos antigos do navegador.
+- Preferências do Overview, exportação dos dados e exclusão da conta.
+- Visitantes continuam usando todas as telas de leitura; a IA exige login, para limitar o uso diário.
 
-O **AI Reviewer** analisa o contexto do perfil e dos repositórios carregados no dashboard. A interface envia as perguntas para `/api/ask-ai`, uma função server-side que encaminha a solicitação ao Gemini sem expor a chave no bundle do navegador.
+### Comparar
+Perfis ou repositórios lado a lado, com destaque do melhor valor por métrica e comparação por IA entre perfis.
 
-Para ativar a integração local, copie `.env.example` para `.env`, adicione sua chave do Google AI Studio e reinicie `npm run dev`:
+## Stack
 
-```env
-GEMINI_API_KEY=
+| Camada | Tecnologia |
+| --- | --- |
+| Interface | React 19, React Router, Recharts, CSS próprio com tokens |
+| Build | Vite 8, Vitest + Testing Library |
+| API | FastAPI, SQLAlchemy 2 assíncrono, Alembic, httpx, APScheduler |
+| Banco | PostgreSQL 16 |
+| IA | Gemini (streaming SSE), atrás de uma interface de provedor |
+| Qualidade | ESLint, Ruff, pytest (+ respx), pip-audit, GitHub Actions |
+| Infra | Vercel (front) e um host Python com PostgreSQL (API). Não usa Docker |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  B[Navegador<br/>React + Vite] -->|/api/v1 + cookie| A[API FastAPI]
+  A --> P[(PostgreSQL)]
+  A -->|REST + GraphQL, ETag| G[API do GitHub]
+  A -->|stream| M[Gemini]
+  S[Agendador diário] --> A
 ```
 
-Obtenha a chave em [Google AI Studio](https://aistudio.google.com/app/apikey). Nunca a adicione a arquivos versionados nem use um prefixo `VITE_`. O `.gitignore` exclui arquivos `.env` e variantes, mantendo `.env.example` versionável.
-
-No Vercel, adicione `GEMINI_API_KEY` nas variáveis de ambiente do projeto para os ambientes desejados (Production, Preview e/ou Development) e faça um novo deploy. A função `api/ask-ai.js` atende à rota `/api/ask-ai`; no desenvolvimento, o Vite registra a mesma função como middleware local.
-
-A proposta é transformar o dashboard em uma ferramenta não apenas de visualização, mas também de **interpretação dos dados do desenvolvedor**.
-
-O usuário poderá acessar uma área de **AI Opinion**, onde encontrará perguntas previamente definidas e também poderá realizar perguntas personalizadas.
-
-Exemplos de perguntas:
+Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ```text
-> O que você acha da organização deste repositório?
-
-> Quais tecnologias aparecem com maior frequência?
-
-> Como está a atividade recente deste desenvolvedor?
-
-> Quais pontos do projeto poderiam ser melhorados?
-
-> Quais repositórios parecem ter maior nível de complexidade?
-
-> Faça uma análise geral deste perfil.
-
-> Quais padrões você identifica nos projetos?
-```
-
-A IA deverá responder utilizando como contexto os dados coletados do GitHub e as informações específicas do perfil ou repositório atualmente analisado.
-
-### Contexto controlado
-
-A camada de IA será projetada para trabalhar dentro de um escopo definido.
-
-O modelo receberá informações estruturadas, como:
-
-* Nome do usuário
-* Biografia
-* Linguagens utilizadas
-* Repositórios
-* Descrições
-* Estrelas
-* Forks
-* Issues
-* Commits e eventos disponíveis
-* Datas de atividade
-* Tecnologias identificadas
-* Métricas disponíveis no dashboard
-
-A intenção é evitar que a IA funcione como um chatbot genérico.
-
-Seu objetivo será atuar como um **avaliador especializado nos dados apresentados pelo GitHub Dev Dashboard**.
-
-Quando uma pergunta estiver fora do contexto disponível, a aplicação deverá orientar a IA a informar que aquela informação não pode ser determinada a partir dos dados analisados.
-
-## AI Reviewer — Arquitetura
-
-A implementação da Inteligência Artificial será baseada em uma arquitetura de contexto.
-
-As respostas do AI Reviewer têm limite de 1.200 tokens por geração. A API verifica o motivo de encerramento e tenta corrigir automaticamente respostas truncadas ou detectadas em inglês, exigindo português do Brasil. Se o modelo não produzir uma resposta completa após as tentativas limitadas, a interface informa que a geração foi interrompida em vez de exibir silenciosamente um trecho incompleto.
-
-```text
-GitHub API
-     │
-     ▼
-GitHub Dev Dashboard
-     │
-     ├── Perfil
-     ├── Repositórios
-     ├── Atividade
-     ├── Tecnologias
-     └── Métricas
-            │
-            ▼
-      Context Builder
-            │
-            ▼
-     AI Instructions
-            │
-            ▼
-         AI API
-            │
-            ▼
-       AI Reviewer
-            │
-            ▼
-     Resposta no Dashboard
-```
-
-A aplicação monta um contexto estruturado antes de enviar uma pergunta para o modelo.
-
-Isso permite que a IA receba somente as informações relevantes para a análise, juntamente com instruções que definem seu comportamento, escopo e formato de resposta.
-
-### Princípios da IA
-
-O AI Reviewer deverá seguir alguns princípios:
-
-* Analisar somente o contexto fornecido pela aplicação.
-* Não inventar informações sobre o repositório.
-* Diferenciar dados reais de interpretações.
-* Informar quando determinada informação não estiver disponível.
-* Responder perguntas relacionadas ao perfil e aos repositórios analisados.
-* Explicar suas conclusões utilizando os dados disponíveis.
-* Evitar avaliações baseadas em informações que não foram fornecidas.
-* Manter respostas objetivas e úteis para desenvolvedores.
-* Permitir evolução futura dos critérios de análise.
-
-## Experiência de uso
-
-A interface do AI Reviewer será inspirada em uma experiência de terminal, mantendo a identidade visual do projeto.
-
-```text
-┌─────────────────────────────────────────────┐
-│ AI OPINION                                  │
-│                                             │
-│ > Analise este repositório                  │
-│                                             │
-│ AI Reviewer                                 │
-│                                             │
-│ Este projeto utiliza React e JavaScript...  │
-│                                             │
-│ > Faça outra pergunta...                    │
-└─────────────────────────────────────────────┘
-```
-
-A proposta é combinar:
-
-* Interface de dashboard
-* Elementos visuais inspirados no GitHub
-* Experiência semelhante a terminal
-* Análise baseada em IA
-* Dados reais provenientes da GitHub API
-
-## Roadmap
-
-### Dashboard
-
-* [x] Busca de usuários
-* [x] Visualização de perfil
-* [x] Listagem de repositórios
-* [x] Integração com GitHub API
-* [x] Interface responsiva
-* [x] Componentização com React
-* [x] Tratamento de estados e erros
-* [ ] Evolução das métricas
-* [ ] Melhorias de UX e visualização de dados
-
-### Analytics
-
-* [x] Visualização de métricas
-* [x] Análise de atividade
-* [ ] Evolução das análises
-* [ ] Melhorias nos gráficos
-* [ ] Novos indicadores de atividade
-
-### AI Reviewer
-
-* [ ] Criar área AI Opinion
-* [ ] Criar interface em estilo terminal
-* [ ] Criar perguntas predefinidas
-* [ ] Permitir perguntas personalizadas
-* [ ] Criar estrutura de contexto para a IA
-* [x] Integrar API de Inteligência Artificial (Gemini no servidor local do Vite)
-* [ ] Definir instruções e limites do AI Reviewer
-* [ ] Implementar tratamento de perguntas fora do contexto
-* [ ] Melhorar formatação das respostas
-* [ ] Criar diferentes tipos de análise
-* [ ] Evoluir os critérios de avaliação
-
-## Estrutura
-
-```text
+backend/
+├── app/api/v1/        # routers (profiles, repos, compare, ai, me, auth, reports)
+├── app/services/      # github_client, analytics, repo_health, ai_service, gemini, scheduler...
+├── app/models/        # tabelas SQLAlchemy
+├── migrations/        # Alembic
+└── tests/
 src/
-├── components/
-├── pages/
-├── services/
-├── utils/
-├── App.jsx
-└── main.jsx
-
-public/
+├── pages/  components/  context/  hooks/  services/  utils/  styles/
+└── __tests__/
 ```
 
-A estrutura poderá evoluir conforme novas funcionalidades forem adicionadas, principalmente com a implementação da camada de Inteligência Artificial.
+## Como executar (sem Docker)
 
-## Execução
+**Pré-requisitos:** Node.js 20.19+ ou 22.12+, Python 3.12+ e um PostgreSQL (local ou na nuvem, ver abaixo).
+
+### 1. Banco de dados (escolha uma opção)
+
+**Opção A: PostgreSQL no seu computador.** Instale o PostgreSQL 16 (instalador em postgresql.org/download/windows; guarde a senha do usuário `postgres`). Depois crie o banco, no *SQL Shell (psql)* ou no pgAdmin:
+
+```sql
+CREATE USER devdash WITH PASSWORD 'devdash';
+CREATE DATABASE devdash OWNER devdash;
+```
+
+**Opção B: Neon (nuvem, plano gratuito, nada para instalar).** Crie um projeto em neon.tech e copie a *connection string* do painel. Ela serve como está, inclusive com `?sslmode=require`.
+
+### 2. API
 
 ```bash
 git clone https://github.com/G-Leao/Github-Dev-dashboard.git
-cd Github-Dev-dashboard
+cd Github-Dev-dashboard/backend
+python -m venv .venv
+.venv\Scripts\activate            # Windows (PowerShell). No Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env             # Linux/macOS: cp .env.example .env
+```
+
+Edite `backend/.env`: ajuste `DATABASE_URL` (a opção que você escolheu) e preencha `GEMINI_API_KEY`. Depois:
+
+```bash
+alembic upgrade head               # cria as tabelas
+python -m uvicorn app.main:app --reload   # API em http://localhost:8000 (documentação em /docs)
+```
+
+### 3. Front (outro terminal, na raiz do projeto)
+
+```bash
 npm install
-npm run dev
+npm run dev                        # http://localhost:5173 (o Vite encaminha /api para a API)
 ```
 
-O projeto será executado localmente através do servidor de desenvolvimento do Vite.
+Abra `http://localhost:5173`, clique em **Entrar → Criar uma conta**. Atalhos na raiz: `npm run api` (sobe a API, com o ambiente virtual ativo) e `npm run db:migrate`.
 
-## Objetivo
+### Variáveis de ambiente
 
-O GitHub Dev Dashboard nasceu como um projeto prático para explorar a integração entre **React, APIs e dados públicos do GitHub**.
+Ficam em `backend/.env` (modelo em `backend/.env.example`); o front não precisa de nenhuma. A chave do Gemini existe **somente no servidor**. Sem `GITHUB_TOKEN` o limite do GitHub é de 60 requisições por hora e o calendário de contribuições não fica disponível. Para o botão "Entrar com GitHub", crie um OAuth App no GitHub com callback `http://localhost:5173/api/v1/auth/github/callback` e preencha `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET`.
 
-A evolução do projeto busca transformá-lo em uma ferramenta mais completa para análise de desenvolvedores e seus projetos, combinando:
+### Scripts
 
-```text
-GitHub Data
-     +
-Dashboard
-     +
-Analytics
-     +
-Artificial Intelligence
-     =
-Developer Analysis Platform
-```
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` / `build` / `preview` | Servidor de desenvolvimento, build e preview do front |
+| `npm run lint` / `npm test` | ESLint e Vitest |
+| `npm run build:check` | Orçamento de tamanho dos chunks (após o build) |
+| `npm run api` / `db:migrate` | Sobe a API / aplica as migrações (ambiente virtual ativo) |
+| `cd backend && pytest` | Testes do backend (usam um banco separado, definido em `TEST_DATABASE_URL`) |
+| `cd backend && ruff check app tests` | Lint do backend |
 
-A proposta é explorar como dados públicos podem ser organizados, visualizados e posteriormente interpretados por Inteligência Artificial para gerar análises contextualizadas sobre projetos de software.
+## Estado de verificação
 
-## Autor
+- Passam no ambiente de desenvolvimento: 62 testes do backend contra PostgreSQL real, 22 do front, ESLint, Ruff, build e orçamento de bundle. O fluxo cadastro, login, sessão após recarregar, troca de nome e logout também foi exercitado no navegador contra a API e o banco reais.
+- Chamadas ao GitHub e ao Gemini, o callback do OAuth e o GraphQL foram testados com **respostas simuladas** (respx). Ainda não foram exercitados contra os serviços reais.
+- O nome do modelo em `GEMINI_MODEL` precisa ser conferido na documentação do Google; um nome inválido aparece como `AI_MODEL_UNAVAILABLE`.
+- O rate limit é em memória: adequado a uma instância.
 
-**Gustavo Leão**
+## Limitações conhecidas
 
-Engenharia de Software | Front-end Developer
+- O GitHub entrega eventos públicos de cerca de 90 dias (até 300). O histórico mais longo só existe a partir do primeiro snapshot salvo.
+- A IA vê metadados e sinais calculados (e, na revisão de repositório, não o código-fonte).
+- A nota de saúde e a revisão de perfil são heurísticas de apresentação.
 
-[GitHub](https://github.com/G-Leao) · [LinkedIn](https://www.linkedin.com/in/Gustavo-leaodev/)
+## Licença
+
+Defina a licença do projeto antes de publicar (ex.: MIT).
