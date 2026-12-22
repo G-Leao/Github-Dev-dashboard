@@ -37,6 +37,9 @@ A interface mantém o tema escuro com painéis translúcidos (azul para marca, c
 - **Relatórios:** resumo de 30 ou 90 dias com números calculados, variação entre snapshots, download em Markdown e narrativa opcional por IA.
 - **AI Opinion:** conversa em streaming, com cancelamento, nova tentativa, conversa persistida no navegador, indicação de resposta salva e de resposta cortada.
 
+### Metas e conquistas
+Contas logadas definem metas como "20 commits por semana" ou "10 estrelas" (commits, contribuições, dias ativos, sequência, estrelas, repositórios e repositórios bem documentados). O progresso é recalculado a partir dos dados salvos, sem contagem manual: percentual, ritmo esperado, quanto falta por dia, histórico dos últimos períodos (contado a partir da criação da meta) e sequência de períodos batidos. Metas e conquistas geram XP e nível. Detalhes e limites dos dados na própria tela.
+
 ### Repositório
 Nota de saúde (documentação, manutenção, engenharia, apresentação) com critérios e evidências, stack detectada, licença, sinais de testes e CI, e revisão por IA. A nota mede sinais estruturais, **não a qualidade do código**.
 
@@ -146,7 +149,7 @@ Ficam em `backend/.env` (modelo em `backend/.env.example`); o front não precisa
 
 ## Estado de verificação
 
-- Passam no ambiente de desenvolvimento: 62 testes do backend contra PostgreSQL real, 22 do front, ESLint, Ruff, build e orçamento de bundle. O fluxo cadastro, login, sessão após recarregar, troca de nome e logout também foi exercitado no navegador contra a API e o banco reais.
+- Passam no ambiente de desenvolvimento: 77 testes do backend contra PostgreSQL real, 28 do front, ESLint, Ruff, build e orçamento de bundle. O fluxo cadastro, login, sessão após recarregar, troca de nome e logout, e a criação de metas com progresso e conquistas, também foram exercitados no navegador contra a API e o banco reais.
 - Chamadas ao GitHub e ao Gemini, o callback do OAuth e o GraphQL foram testados com **respostas simuladas** (respx). Ainda não foram exercitados contra os serviços reais.
 - O nome do modelo em `GEMINI_MODEL` precisa ser conferido na documentação do Google; um nome inválido aparece como `AI_MODEL_UNAVAILABLE`.
 - O rate limit é em memória: adequado a uma instância.
