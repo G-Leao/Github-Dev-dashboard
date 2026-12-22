@@ -9,7 +9,7 @@ from app.models.github import (
     Repository,
     RepoSnapshot,
 )
-from app.models.user import AIUsage, Favorite, SearchHistory, Session, User, Watch
+from app.models.user import AIUsage, Favorite, Goal, SearchHistory, Session, User, Watch
 
 __all__ = [
     "AIAnalysis",
@@ -18,6 +18,7 @@ __all__ = [
     "ContributionDay",
     "Favorite",
     "GithubCache",
+    "Goal",
     "GithubProfile",
     "ProfileSnapshot",
     "RepoLanguage",
