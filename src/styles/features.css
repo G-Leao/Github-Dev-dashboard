@@ -60,3 +60,28 @@
 .profile-card { display: grid; gap: 12px; }
 .profile-form { display: grid; gap: 10px; max-width: 420px; }
 .history-list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- metas ---- */
+.level-card { display: flex; align-items: center; gap: 20px; }
+.level-body { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.level-body p { margin: 0; }
+.bar { height: 10px; border-radius: 999px; background: rgba(var(--border-neutral-rgb) / .25); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); transition: width .4s ease; }
+.bar.tone-ok > span { background: var(--color-success); }
+.bar.tone-warn > span { background: var(--color-warning); }
+.chip.tone-ok { color: var(--color-success); border-color: var(--color-success); }
+.chip.tone-warn { color: var(--color-warning); border-color: var(--color-warning); }
+.goal-form label { display: grid; gap: 4px; }
+.goal-form select, .goal-form input { min-height: 38px; }
+.goal-count { margin: 4px 0; font-size: 1.1rem; }
+.goal-count strong { font-size: 1.8rem; }
+.goal-history { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.goal-dots { list-style: none; display: flex; gap: 4px; padding: 0; margin: 0; }
+.goal-dots li { width: 12px; height: 12px; border-radius: 3px; background: rgba(var(--border-neutral-rgb) / .3); }
+.goal-dots li.hit { background: var(--color-success); }
+.goal-dots li.miss { background: transparent; border: 1px solid var(--color-warning); }
+.achievements { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.achievements li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(var(--border-neutral-rgb) / .3); }
+.achievements li.earned { border-color: var(--color-success); background: rgba(63, 185, 80, .08); }
+.achievements li.locked { opacity: .65; }
+@media (max-width: 640px) { .level-card { flex-direction: column; align-items: stretch; } }

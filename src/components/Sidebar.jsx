@@ -15,6 +15,7 @@ export default function Sidebar({ login }) {
     [`${base}/reports`, "reports", "Relatórios"],
   ];
   const general = [
+    ["/goals", "goals", "Metas"],
     ["/compare", "compare", "Comparar"],
     ["/favorites", "favorites", "Favoritos"],
     ["/watchlist", "watch", "Acompanhar"],

@@ -18,6 +18,7 @@ const Review = lazy(() => import("./pages/Review"));
 const AIOpinion = lazy(() => import("./pages/AIOpinion"));
 const Reports = lazy(() => import("./pages/Reports"));
 const RepoDetail = lazy(() => import("./pages/RepoDetail"));
+const Goals = lazy(() => import("./pages/Goals"));
 const Compare = lazy(() => import("./pages/Compare"));
 const Favorites = lazy(() => import("./pages/Favorites"));
 const Watchlist = lazy(() => import("./pages/Watchlist"));
@@ -91,6 +92,7 @@ export default function App() {
               </Route>
               <Route element={<Shell login={null} />}>
                 <Route path="/repo/:owner/:name" element={<RepoDetail />} />
+                <Route path="/goals" element={<Goals />} />
                 <Route path="/compare" element={<Compare />} />
                 <Route path="/favorites" element={<Favorites />} />
                 <Route path="/watchlist" element={<Watchlist />} />
