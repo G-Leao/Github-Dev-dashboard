@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" font-family="Inter,Segoe UI,Arial,sans-serif">
+<style>
+.t{animation:up 1s ease both}.s{animation:up 1s .3s ease both}
+.b{transform-box:fill-box;transform-origin:bottom;animation:grow 2.4s ease-in-out infinite alternate}
+.g{animation:float 7s ease-in-out infinite alternate}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes float{from{transform:translateX(-60px)}to{transform:translateX(90px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs><radialGradient id="r"><stop offset="0" stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="260" rx="20" fill="#080d18"/>
+<circle class="g" cx="300" cy="40" r="240" fill="url(#r)"/>
+<text class="t" x="64" y="122" font-size="52" font-weight="700" fill="#fff">GitHub Dev Dashboard</text>
+<text class="s" x="64" y="168" font-size="22" fill="#8fb8ff">O código calcula. A IA interpreta.</text>
+<g fill="#4f8ff7">
+<rect class="b" x="900" y="120" width="28" height="80" rx="6"/>
+<rect class="b" style="animation-delay:-.5s" x="944" y="80" width="28" height="120" rx="6"/>
+<rect class="b" style="animation-delay:-1s" x="988" y="140" width="28" height="60" rx="6"/>
+<rect class="b" style="animation-delay:-1.5s" x="1032" y="60" width="28" height="140" rx="6"/>
+<rect class="b" style="animation-delay:-2s" x="1076" y="100" width="28" height="100" rx="6"/>
+</g>
+</svg>
