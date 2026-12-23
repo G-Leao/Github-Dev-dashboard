@@ -6,13 +6,15 @@
 
 React 19 · Vite 8 · Python · FastAPI · PostgreSQL · Gemini
 
-**[Acessar a demo](https://github-dev-dashboard-one.vercel.app/)**
+**[Acessar a demo](https://github-dev-dashboard-one.vercel.app/)** *(ver nota de status abaixo)*
 
-[Demonstração](#demonstração) · [Recursos](#recursos) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Deploy](#deploy) · [Limitações](#limitações)
+[Demonstração](#demonstração) · [Recursos](#recursos) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Deploy](#deploy) · [Status e limitações](#status-e-limitações)
 
 </div>
 
 ---
+
+> **Status honesto (dezembro de 2026):** o projeto está em desenvolvimento ativo. O link de demo acima é o publicado neste repositório, mas o `vercel.json` versionado ainda aponta o rewrite de `/api/*` para um endereço de exemplo (`SUA-API.example.com`), então a conexão da demo com uma API real **não está confirmada a partir do código do repositório**. A CI do GitHub Actions apresentou falhas repetidas em 21–22/12/2026; no workflow atual (`.github/workflows/ci.yml`), a variável `TEST_DATABASE_URL` do job de backend está fora da indentação do bloco `env:`, o que precisa ser corrigido e revalidado antes de considerar a CI verde.
 
 ## Demonstração
 
@@ -23,8 +25,6 @@ React 19 · Vite 8 · Python · FastAPI · PostgreSQL · Gemini
 | <img src="docs/screenshots/overview.png" alt="Tela Overview" /> | <img src="docs/screenshots/repositories.png" alt="Tela de repositórios" /> |
 | **Analytics** | **Saúde do repositório** |
 | <img src="docs/screenshots/analytics.png" alt="Tela Analytics" /> | <img src="docs/screenshots/repository.png" alt="Detalhe e nota de saúde de um repositório" /> |
-
----
 
 ## Sobre
 
@@ -37,19 +37,23 @@ O projeto começou como uma integração direta entre navegador e GitHub e evolu
 
 ## Recursos
 
-| Área | O que faz |
-| --- | --- |
-| **Overview** | Dados do desenvolvedor, seguidores, estrelas e distribuição de linguagens |
-| **Repositories** | Busca, filtro por linguagem, ordenação, forks opcionais e favoritos |
-| **Analytics** | Consistência, sequências, semanas ativas, dias da semana e mapa de calor |
-| **Evolution** | Histórico de estrelas, seguidores e repositórios a partir de snapshots |
-| **Saúde do repositório** | Documentação, manutenção, práticas, stack, licença, testes e CI, com evidências |
-| **Profile Review** | Avaliação da apresentação do perfil, com critérios e sugestões |
-| **Comparação** | Perfis ou repositórios lado a lado, com apoio opcional da IA nos perfis |
-| **Metas e XP** | Metas de commits, dias ativos, estrelas e repositórios, com conquistas e níveis |
-| **Relatórios** | Janelas de 30 ou 90 dias, exportação em Markdown e narrativa opcional por IA |
-| **AI Opinion** | Chat sobre um perfil ou repositório, com streaming, cancelamento e histórico no navegador |
-| **Watchlist** | Acompanhamento de perfis de interesse |
+Páginas reais da aplicação (rotas em `src/App.jsx`):
+
+| Área | Rota | O que faz |
+| --- | --- | --- |
+| **Overview** | `/u/:login` | Dados do desenvolvedor, seguidores, estrelas e distribuição de linguagens |
+| **Repositories** | `/u/:login/repos` | Busca, filtro por linguagem, ordenação, forks opcionais e favoritos |
+| **Analytics** | `/u/:login/analytics` | Consistência, sequências, semanas ativas, dias da semana e mapa de calor |
+| **Evolution** | `/u/:login/evolution` | Histórico de estrelas, seguidores e repositórios a partir de snapshots |
+| **Profile Review** | `/u/:login/review` | Avaliação da apresentação do perfil, com critérios e sugestões |
+| **AI Opinion** | `/u/:login/ai` | Chat sobre um perfil ou repositório, com streaming, cancelamento e histórico no navegador |
+| **Relatórios** | `/u/:login/reports` | Janelas de 30 ou 90 dias, exportação em Markdown e narrativa opcional por IA |
+| **Saúde do repositório** | `/repo/:owner/:name` | Documentação, manutenção, práticas, stack, licença, testes e CI, com evidências |
+| **Metas e XP** | `/goals` | Metas de commits, dias ativos, estrelas e repositórios, com conquistas e níveis |
+| **Comparação** | `/compare` | Perfis ou repositórios lado a lado, com apoio opcional da IA nos perfis |
+| **Favoritos** | `/favorites` | Repositórios favoritados, salvos na conta |
+| **Watchlist** | `/watchlist` | Acompanhamento de perfis de interesse |
+| **Configurações** | `/settings` | Preferências da conta, incluindo o perfil padrão exibido ao abrir o app |
 
 > A nota de saúde mede **sinais estruturais observáveis**, não a qualidade do código-fonte.
 
@@ -61,8 +65,9 @@ O projeto começou como uma integração direta entre navegador e GitHub e evolu
 - Favoritos, buscas, watchlist e preferências salvos na conta.
 - Exportação e exclusão dos dados pessoais.
 - Limite de tentativas e validação de origem em operações de escrita.
+- Headers de segurança no frontend (`vercel.json`: CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) e na API (incluindo HSTS em produção).
 
-Visitantes podem usar as funcionalidades de leitura. Por padrão, a IA exige login.
+Visitantes podem usar as funcionalidades de leitura. Por padrão, a IA exige login (`AI_ALLOW_ANONYMOUS=false`).
 
 ## Arquitetura
 
@@ -87,22 +92,22 @@ flowchart TB
 **Destaques de engenharia**
 
 - **Integração com o GitHub só no backend:** cache no PostgreSQL, requisições condicionais (ETag), paginação, *stale-if-error* e consolidação de chamadas simultâneas.
-- **IA desacoplada:** o Gemini fica atrás de uma interface de provedor, com cache, controle de uso, limite de concorrência e respostas via Server-Sent Events.
-- **Segredos no servidor:** nenhuma chave chega ao frontend.
-- **Camadas separadas:** `api/v1` (endpoints), `services` (regras e cálculos), `models` (SQLAlchemy) e `core` (configuração, segurança e logs).
+- **IA desacoplada:** o Gemini fica atrás de uma interface de provedor (`backend/app/services/gemini.py` / `ai_service.py`), com cache, controle de uso diário, limite de concorrência e respostas via Server-Sent Events.
+- **Segredos no servidor:** nenhuma chave chega ao frontend; em desenvolvimento o Vite faz proxy de `/api` para o backend (`vite.config.js`), mantendo a mesma origem para os cookies de sessão.
+- **Camadas separadas:** `api/v1` (endpoints), `services` (regras e cálculos), `models` (SQLAlchemy), `schemas`, `db` e `core` (configuração, segurança, rate limit e logs).
 
-Mais detalhes: [Arquitetura completa](docs/ARCHITECTURE.md) · [ADR 0001: FastAPI e PostgreSQL](docs/adr/0001-backend-fastapi-postgres.md)
+Mais detalhes: [Arquitetura completa](docs/ARCHITECTURE.md) · [Deploy](docs/DEPLOY.md) · [ADR 0001: FastAPI e PostgreSQL](docs/adr/0001-backend-fastapi-postgres.md)
 
 ## Tecnologias
 
 | Camada | Stack |
 | --- | --- |
-| Frontend | React 19, React Router 7, Recharts, CSS próprio com design tokens |
-| Backend | Python 3.12+, FastAPI, Pydantic, HTTPX |
+| Frontend | React 19, React Router 7, Recharts 3, CSS próprio com design tokens, Vite 8 |
+| Backend | Python 3.12+, FastAPI, Pydantic, HTTPX, Uvicorn |
 | Dados | PostgreSQL 16, SQLAlchemy 2 assíncrono, asyncpg, Alembic |
-| IA | Google Gemini, SSE |
+| IA | Google Gemini (via API REST do backend), SSE |
 | Qualidade | Vitest, Testing Library, ESLint, pytest, respx, Ruff, pip-audit, npm audit |
-| CI/Deploy | GitHub Actions, Vercel |
+| CI/Deploy | GitHub Actions (`.github/workflows/ci.yml`), Vercel (frontend) |
 
 ## Como rodar
 
@@ -134,18 +139,26 @@ pip install -r requirements.txt
 cp .env.example .env             # Windows: copy .env.example .env
 ```
 
-Edite `backend/.env`:
+Edite `backend/.env` a partir de `backend/.env.example`. Variáveis (somente os nomes; preencha com os seus valores):
 
-```env
-ENV=development
-FRONTEND_ORIGIN=http://localhost:5173
-API_PUBLIC_URL=http://localhost:5173
-DATABASE_URL=postgresql://devdash:devdash@localhost:5432/devdash
-GEMINI_API_KEY=
-GITHUB_TOKEN=
-```
+| Variável | Obrigatória? | Para que serve |
+| --- | --- | --- |
+| `ENV` | Sim | `development`, `test` ou `production` |
+| `DATABASE_URL` | Sim | Conexão com o PostgreSQL (local ou Neon) |
+| `FRONTEND_ORIGIN` | Sim | Origem do frontend (CORS/cookies) |
+| `API_PUBLIC_URL` | Sim | URL pública da API (callback do OAuth) |
+| `GEMINI_API_KEY` | Para IA | Chave do Google Gemini, somente no servidor |
+| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` | Não | Modelo principal e alternativo |
+| `AI_DAILY_REQUESTS` | Não | Limite diário de requisições de IA por usuário |
+| `AI_ALLOW_ANONYMOUS` | Não | Se visitantes sem login podem usar a IA (padrão: não) |
+| `GITHUB_TOKEN` | Não | Aumenta o limite da API do GitHub e habilita calendário de contribuições e linguagens por bytes |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Não | Login com GitHub (OAuth App) |
+| `DEV_LOGIN_ENABLED` | Não | Login de teste sem senha, só em desenvolvimento; a aplicação recusa iniciar em produção com isso ligado |
+| `SCHEDULER_ENABLED` | Não | Liga os snapshots/retenção agendados (APScheduler); use em apenas uma instância |
 
-> ⚠️ Nunca coloque segredos em variáveis `VITE_` ou no código do frontend.
+> ⚠️ Nunca coloque segredos em variáveis `VITE_` ou no código do frontend. A única variável de frontend prevista é `VITE_API_PROXY` (opcional, alvo do proxy de `/api` em desenvolvimento; padrão `http://localhost:8000`).
+
+Callback do OAuth em desenvolvimento: `http://localhost:5173/api/v1/auth/github/callback`
 
 ### 4. Aplique as migrações e inicie a API
 
@@ -167,53 +180,51 @@ npm run dev
 
 Acesse **http://localhost:5173** e crie uma conta em **Entrar → Criar uma conta**.
 
-### Integrações
-
-| Variável | Para que serve |
-| --- | --- |
-| `GITHUB_TOKEN` | Opcional. Aumenta o limite de requisições e habilita calendário de contribuições e linguagens por bytes |
-| `GEMINI_API_KEY` | Necessária para os recursos de IA |
-| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` | Modelo principal e alternativo |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Login com GitHub (OAuth App) |
-
-Callback do OAuth em desenvolvimento: `http://localhost:5173/api/v1/auth/github/callback`
-
 ## Scripts
 
-| Onde | Comando | Descrição |
-| --- | --- | --- |
-| Raiz | `npm run dev` | Servidor de desenvolvimento |
-| Raiz | `npm run build` / `npm run preview` | Build de produção e prévia |
-| Raiz | `npm run build:check` | Orçamento de tamanho dos bundles |
-| Raiz | `npm run lint` | ESLint |
-| Raiz | `npm test` / `npm run test:watch` | Testes do frontend |
-| Raiz | `npm run api` | Inicia a API local |
-| Raiz | `npm run db:migrate` | Aplica as migrações |
-| Raiz | `npm run api:test` | Testes do backend |
-| `backend/` | `pytest -q` | Testes do backend |
-| `backend/` | `ruff check app tests` | Lint |
-| `backend/` | `ruff format --check app tests` | Formatação |
+Scripts reais do `package.json` da raiz:
 
-Os testes do backend usam um banco separado (`TEST_DATABASE_URL`).
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | Servidor de desenvolvimento do frontend (Vite) |
+| `npm run build` / `npm run preview` | Build de produção e prévia |
+| `npm run build:check` | Orçamento de tamanho dos bundles (`scripts/check-bundle.mjs`) |
+| `npm run lint` | ESLint |
+| `npm test` / `npm run test:watch` | Testes do frontend (Vitest) |
+| `npm run api` | Inicia a API local (`cd backend && python -m uvicorn app.main:app --reload`) |
+| `npm run db:migrate` | Aplica as migrações (`cd backend && python -m alembic upgrade head`) |
+| `npm run api:test` | Testes do backend (`cd backend && python -m pytest -q`) |
 
-## Qualidade
+Em `backend/`: `pytest -q` (testes), `ruff check app tests` (lint) e `ruff format --check app tests` (formatação). Os testes do backend usam um banco separado (`TEST_DATABASE_URL`).
 
-Há testes automatizados para autenticação, endpoints, analytics, saúde de repositórios, metas, IA, scheduler e componentes do frontend. A CI (`.github/workflows/ci.yml`) roda testes, lint, build e auditoria de dependências.
+## Qualidade e CI
 
-Parte da suíte simula as integrações externas, portanto não substitui uma validação ponta a ponta com os serviços reais.
+Há testes automatizados para autenticação/contas, endpoints, analytics, saúde de repositórios, metas, IA e scheduler (`backend/tests/`), além de componentes e utilitários do frontend (`src/__tests__/`).
+
+A CI (`.github/workflows/ci.yml`) roda em push na `main` e em pull requests, com dois jobs:
+
+- **frontend:** `npm ci`, lint, testes, build, `build:check` e `npm audit --audit-level=high` (Node 22).
+- **backend:** PostgreSQL 16 como serviço, `ruff check`, `ruff format --check`, `pytest -q` e `pip-audit` (Python 3.13).
+
+> ⚠️ **Estado atual:** a CI apresentou falhas repetidas em 21–22/12/2026. No arquivo atual, a linha `TEST_DATABASE_URL` do job de backend está sem a indentação do bloco `env:`, o que invalida a configuração do job — corrigir a indentação e confirmar uma execução verde antes de tratar a CI como garantia. Parte da suíte simula as integrações externas, portanto não substitui uma validação ponta a ponta com os serviços reais.
 
 ## Estrutura
 
 ```text
 ├── backend/
-│   ├── app/            # api/v1, core, db, models, services
+│   ├── app/            # api/v1, core, db, models, schemas, services
 │   ├── migrations/     # Alembic
-│   └── tests/
+│   ├── tests/
+│   ├── .env.example
+│   ├── pyproject.toml
+│   └── requirements.txt
 ├── src/                # components, context, hooks, pages, services, styles, utils, __tests__
-├── docs/               # Arquitetura, deploy e ADRs
+├── docs/               # ARCHITECTURE.md, DEPLOY.md, ATUALIZACAO.md, adr/, screenshots/
 ├── public/
-├── scripts/
-└── .github/workflows/
+├── scripts/            # check-bundle.mjs
+├── .github/workflows/  # ci.yml
+├── vercel.json
+└── vite.config.js
 ```
 
 ## Deploy
@@ -226,7 +237,7 @@ Parte da suíte simula as integrações externas, portanto não substitui uma va
 
 Antes de publicar:
 
-1. Em `vercel.json`, troque o endereço de exemplo da API pelo endereço real.
+1. Em `vercel.json`, troque o endereço de exemplo da API (`SUA-API.example.com`) pelo endereço real — **isso ainda não foi feito no repositório**.
 2. Configure as variáveis de ambiente no host, com `ENV=production`.
 3. Ajuste `FRONTEND_ORIGIN` e `API_PUBLIC_URL` para os endereços públicos.
 4. Rode `alembic upgrade head` no deploy e configure o comando de inicialização.
@@ -234,8 +245,10 @@ Antes de publicar:
 
 Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## Limitações
+## Status e limitações
 
+- Em desenvolvimento ativo; a demo pública está publicada, mas a ligação dela com a API não está confirmada a partir do `vercel.json` do repositório (rewrite ainda com endereço de exemplo).
+- A CI falhou repetidamente em 21–22/12/2026 e o workflow atual tem um erro de indentação em `TEST_DATABASE_URL` aguardando correção e nova execução verde.
 - O GitHub expõe cerca de 90 dias e até 300 eventos públicos.
 - O histórico de evolução começa no primeiro snapshot salvo pelo dashboard.
 - Calendário de contribuições e linguagens por bytes dependem de `GITHUB_TOKEN`.
@@ -245,6 +258,8 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Roadmap
 
+- [ ] Corrigir a CI e confirmar execução verde
+- [ ] Apontar a demo para a API real (atualizar `vercel.json`)
 - [ ] Recuperação de senha e confirmação de e-mail
 - [ ] Rate limiting compartilhado entre instâncias
 - [ ] Testes ponta a ponta com GitHub e Gemini reais
