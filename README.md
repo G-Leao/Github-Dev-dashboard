@@ -14,7 +14,7 @@ React 19 · Vite 8 · Python · FastAPI · PostgreSQL · Gemini
 
 ---
 
-> **Status honesto (dezembro de 2026):** o projeto está em desenvolvimento ativo. O link de demo acima é o publicado neste repositório, mas o `vercel.json` versionado ainda aponta o rewrite de `/api/*` para um endereço de exemplo (`SUA-API.example.com`), então a conexão da demo com uma API real **não está confirmada a partir do código do repositório**. A CI do GitHub Actions apresentou falhas repetidas em 21–22/12/2026; no workflow atual (`.github/workflows/ci.yml`), a variável `TEST_DATABASE_URL` do job de backend está fora da indentação do bloco `env:`, o que precisa ser corrigido e revalidado antes de considerar a CI verde.
+> **Status honesto (dezembro de 2026):** o projeto está em desenvolvimento ativo. O link de demo acima publica só o frontend: não há URL de backend deployado neste repositório e o `vercel.json` não tem rewrite de `/api/*`, então a demo **exige um backend próprio** para funcionar por completo (ver [Deploy](#deploy)). O workflow de CI (`.github/workflows/ci.yml`) está com YAML válido e a variável `TEST_DATABASE_URL` corretamente indentada no bloco `env:` do job de backend; uma execução verde recente ainda precisa ser confirmada na aba Actions.
 
 ## Demonstração
 
@@ -237,7 +237,7 @@ A CI (`.github/workflows/ci.yml`) roda em push na `main` e em pull requests, com
 
 Antes de publicar:
 
-1. Em `vercel.json`, troque o endereço de exemplo da API (`SUA-API.example.com`) pelo endereço real — **isso ainda não foi feito no repositório**.
+1. Publique a API e, em `vercel.json`, adicione um rewrite de `/api/:path*` para o endereço real dela. Isso é necessário porque a CSP do frontend usa `connect-src 'self'`: o navegador só aceita chamadas para a mesma origem, então a API precisa ser acessada via proxy na mesma origem (o rewrite) — apontar o frontend direto para outro domínio seria bloqueado pela CSP.
 2. Configure as variáveis de ambiente no host, com `ENV=production`.
 3. Ajuste `FRONTEND_ORIGIN` e `API_PUBLIC_URL` para os endereços públicos.
 4. Rode `alembic upgrade head` no deploy e configure o comando de inicialização.
@@ -247,8 +247,8 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Status e limitações
 
-- Em desenvolvimento ativo; a demo pública está publicada, mas a ligação dela com a API não está confirmada a partir do `vercel.json` do repositório (rewrite ainda com endereço de exemplo).
-- A CI falhou repetidamente em 21–22/12/2026 e o workflow atual tem um erro de indentação em `TEST_DATABASE_URL` aguardando correção e nova execução verde.
+- Em desenvolvimento ativo; a demo pública é só o frontend e exige um backend próprio — não há URL de API deployada nem rewrite de `/api/*` no `vercel.json` do repositório.
+- O workflow de CI está com YAML válido; falta confirmar uma execução verde recente na aba Actions.
 - O GitHub expõe cerca de 90 dias e até 300 eventos públicos.
 - O histórico de evolução começa no primeiro snapshot salvo pelo dashboard.
 - Calendário de contribuições e linguagens por bytes dependem de `GITHUB_TOKEN`.
@@ -258,8 +258,8 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Roadmap
 
-- [ ] Corrigir a CI e confirmar execução verde
-- [ ] Apontar a demo para a API real (atualizar `vercel.json`)
+- [ ] Confirmar execução verde da CI
+- [ ] Publicar a API e apontar a demo para ela (rewrite de `/api/*` no `vercel.json`)
 - [ ] Recuperação de senha e confirmação de e-mail
 - [ ] Rate limiting compartilhado entre instâncias
 - [ ] Testes ponta a ponta com GitHub e Gemini reais
