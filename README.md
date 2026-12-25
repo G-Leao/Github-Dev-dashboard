@@ -14,7 +14,7 @@ React 19 · Vite 8 · Python · FastAPI · PostgreSQL · Gemini
 
 ---
 
-> **Status honesto (dezembro de 2026):** o projeto está em desenvolvimento ativo. O link de demo acima publica só o frontend: não há URL de backend deployado neste repositório e o `vercel.json` não tem rewrite de `/api/*`, então a demo **exige um backend próprio** para funcionar por completo (ver [Deploy](#deploy)). O workflow de CI (`.github/workflows/ci.yml`) está com YAML válido e a variável `TEST_DATABASE_URL` corretamente indentada no bloco `env:` do job de backend; uma execução verde recente ainda precisa ser confirmada na aba Actions.
+> **Status honesto (dezembro de 2026):** o projeto está em desenvolvimento ativo e a demo funciona completa: o frontend na Vercel chama a API publicada no Render (`github-dev-dashboard-api.onrender.com`) por um rewrite de `/api/*` na mesma origem, com banco no Neon. No plano gratuito a API dorme sem uso, então o primeiro acesso pode demorar cerca de um minuto para acordar (ver [Deploy](#deploy)).
 
 ## Demonstração
 
@@ -237,7 +237,7 @@ A CI (`.github/workflows/ci.yml`) roda em push na `main` e em pull requests, com
 
 Antes de publicar:
 
-1. Publique a API e, em `vercel.json`, adicione um rewrite de `/api/:path*` para o endereço real dela. Isso é necessário porque a CSP do frontend usa `connect-src 'self'`: o navegador só aceita chamadas para a mesma origem, então a API precisa ser acessada via proxy na mesma origem (o rewrite) — apontar o frontend direto para outro domínio seria bloqueado pela CSP.
+1. Publique a API e, em `vercel.json`, aponte o rewrite de `/api/:path*` para o endereço real dela (hoje: `https://github-dev-dashboard-api.onrender.com/api/:path*`). Isso é necessário porque a CSP do frontend usa `connect-src 'self'`: o navegador só aceita chamadas para a mesma origem, então a API precisa ser acessada via proxy na mesma origem (o rewrite) — apontar o frontend direto para outro domínio seria bloqueado pela CSP.
 2. Configure as variáveis de ambiente no host, com `ENV=production`.
 3. Ajuste `FRONTEND_ORIGIN` e `API_PUBLIC_URL` para os endereços públicos.
 4. Rode `alembic upgrade head` no deploy e configure o comando de inicialização.
@@ -247,8 +247,7 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Status e limitações
 
-- Em desenvolvimento ativo; a demo pública é só o frontend e exige um backend próprio — não há URL de API deployada nem rewrite de `/api/*` no `vercel.json` do repositório.
-- O workflow de CI está com YAML válido; falta confirmar uma execução verde recente na aba Actions.
+- Em desenvolvimento ativo; a demo pública usa a API no plano gratuito do Render, que dorme sem uso — o primeiro acesso pode demorar cerca de um minuto.
 - O GitHub expõe cerca de 90 dias e até 300 eventos públicos.
 - O histórico de evolução começa no primeiro snapshot salvo pelo dashboard.
 - Calendário de contribuições e linguagens por bytes dependem de `GITHUB_TOKEN`.
@@ -258,8 +257,8 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Roadmap
 
-- [ ] Confirmar execução verde da CI
-- [ ] Publicar a API e apontar a demo para ela (rewrite de `/api/*` no `vercel.json`)
+- [x] Confirmar execução verde da CI
+- [x] Publicar a API e apontar a demo para ela (rewrite de `/api/*` no `vercel.json`)
 - [ ] Recuperação de senha e confirmação de e-mail
 - [ ] Rate limiting compartilhado entre instâncias
 - [ ] Testes ponta a ponta com GitHub e Gemini reais
@@ -267,7 +266,7 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Licença
 
-Este repositório ainda não define uma licença open source.
+Licença MIT — veja [LICENSE](LICENSE).
 
 ---
 

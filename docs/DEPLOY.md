@@ -29,7 +29,7 @@ Variáveis obrigatórias em produção:
 A aplicação recusa iniciar em produção com `DEV_LOGIN_ENABLED=true`. O padrão é `gemini-3.5-flash-lite`, o modelo com folga no tier gratuito do Gemini; confira o nome em `GEMINI_MODEL` na documentação do Google — um modelo inexistente aparece como `AI_MODEL_UNAVAILABLE`.
 
 ## 3. Front (Vercel)
-Depois que a API estiver no ar, adicione ao `vercel.json` um rewrite de `/api/:path*` para `https://SEU-SERVICO.onrender.com/api/:path*` (antes da regra do SPA). Assim front e API ficam na mesma origem para os cookies de sessão. O front não precisa de variáveis de ambiente.
+O `vercel.json` já traz o rewrite de `/api/:path*` para `https://github-dev-dashboard-api.onrender.com/api/:path*` (antes da regra do SPA); se publicar a API em outro endereço, troque o destino. Assim front e API ficam na mesma origem para os cookies de sessão. O front não precisa de variáveis de ambiente.
 
 ## 4. Verificação
 `GET /api/v1/health` (processo), `GET /api/v1/ready` (banco) e `GET /api/v1/rate-limit` (cota do GitHub).
