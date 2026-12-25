@@ -1,0 +1,39 @@
+# Blueprint do Render: API FastAPI do GitHub Dev Dashboard (plano gratuito).
+# O frontend continua na Vercel; depois que a API existir, o vercel.json
+# ganha o rewrite de /api/* para o host deste serviço.
+services:
+  - type: web
+    name: github-dev-dashboard-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: ENV
+        value: production
+      - key: FRONTEND_ORIGIN
+        value: https://github-dev-dashboard-one.vercel.app
+      - key: API_PUBLIC_URL
+        value: https://github-dev-dashboard-one.vercel.app
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_ALLOW_ANONYMOUS
+        value: "false"
+      - key: DEV_LOGIN_ENABLED
+        value: "false"
+      - key: SCHEDULER_ENABLED
+        value: "false"
+      - key: TRUST_PROXY
+        value: "true"
+      # Preenchidas no painel do Render (nunca versionadas):
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false

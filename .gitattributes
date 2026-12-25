@@ -1,0 +1,6 @@
+# Estatísticas de linguagem do GitHub: o projeto é o dashboard (JS/React)
+# com API Python; screenshots e lockfiles não contam como código.
+docs/screenshots/** linguist-vendored
+package-lock.json linguist-generated
+*.css linguist-detectable=true
+src/**/*.jsx linguist-language=JavaScript
