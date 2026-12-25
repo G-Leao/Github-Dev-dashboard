@@ -41,7 +41,7 @@ class Settings(BaseSettings):
 
     # IA
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-3.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"  # tier grátis com folga (~500 req/dia)
     gemini_fallback_model: str | None = None
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     gemini_max_output_tokens: int = 2048
