@@ -110,10 +110,9 @@ que já existe, salvo ajustes de paridade visual.
 Validação: pytest do backend, testes/lint/build do front, conferência visual
 da página com dois perfis reais.
 
-## Fase 3 — Opinião da IA na comparação + polimento
+## Fase 3 — Opinião da IA na comparação + polimento ✅
 
-**Implementada nesta branch** (`feat/fase3-ia-comparacao-polimento`),
-aguardando revisão e merge manual. Entregue conforme o escopo abaixo: o
+**Concluída e mergeada** (PR #8, 26/12/2026). Entregue conforme o escopo abaixo: o
 resumo sem IA é calculado no servidor (`summary` na resposta da comparação,
 também para repositórios) e aparece para visitante deslogado, quando a IA
 não está configurada (a tela sabe pelo `configured` de `GET /ai/quota`, sem
@@ -146,5 +145,6 @@ fluxo com e sem IA disponível.
 
 ## Ordem e regra de execução
 
-Fase 1 → revisão/merge → Fase 2 → revisão/merge → Fase 3. Cada fase vira uma
-branch e um PR para a `main`; o merge é sempre manual, depois da revisão.
+Fase 1 → revisão/merge → Fase 2 → revisão/merge → Fase 3. Cada fase virou uma
+branch e um PR para a `main`, com merge manual depois da revisão. As três
+fases foram concluídas e mergeadas em 26/12/2026 (PRs #6, #7 e #8).
