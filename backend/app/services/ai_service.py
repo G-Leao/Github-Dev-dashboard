@@ -139,9 +139,11 @@ async def build_context(session, gh, settings, body: AskBody, question: str) -> 
     if body.kind == "compare":
         if not body.other:
             raise AppError("VALIDATION_ERROR", "Informe o segundo perfil para comparar.", 422)
+        if normalize_login(body.other) == login:
+            raise AppError("VALIDATION_ERROR", "Informe dois perfis diferentes para comparar.", 422)
         _, _, _, _, _, ctx_b, ver_b = await profile_ctx(session, gh, settings, normalize_login(body.other), "")
         return {
-            "json": cb.to_json({"lado_a": ctx, "lado_b": ctx_b}),
+            "json": cb.to_json(cb.compare_context(ctx, ctx_b)),
             "version": f"{ver}+{ver_b}",
             "profile_id": p.id,
             "repo_id": None,
@@ -233,6 +235,10 @@ async def quota_status(session: AsyncSession, user: User | None, settings: Setti
     return {
         "authenticated": user is not None,
         "allowed": user is not None or settings.ai_allow_anonymous,
+        # Só o fato de haver chave (nunca o valor): o front mostra o resumo
+        # sem IA de imediato em vez de esperar o clique falhar com 503.
+        "configured": bool(settings.gemini_api_key),
+        "model": settings.gemini_model,
         "requests_used": used,
         "requests_limit": settings.ai_daily_requests,
         "tokens_used": tokens,

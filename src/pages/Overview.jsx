@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProfileCard from "../components/ProfileCard";
@@ -10,7 +11,8 @@ import { axis, tooltipStyle } from "../components/ChartTheme";
 import useApi from "../hooks/useApi";
 import { api } from "../services/api";
 import { useAuth } from "../context/auth";
-import { formatNumber } from "../utils/formatters";
+import { formatDateTime, formatNumber } from "../utils/formatters";
+import { loadCachedOverview, saveCachedOverview } from "../utils/profileCache";
 
 const BASIS = {
   bytes: "Proporção por bytes de código (linguagens de cada repositório).",
@@ -22,11 +24,19 @@ export default function Overview() {
   const { user } = useAuth();
   const prefs = user?.preferences || {};
   const includeForks = prefs.include_forks ?? false;
-  const { data, error, loading, reload } = useApi((s) => api.overview(login, includeForks, s), [login, includeForks]);
+  const { data: fresh, error, loading, reload } = useApi((s) => api.overview(login, includeForks, s), [login, includeForks]);
   const stack = useApi((s) => api.stack(login, s), [login]);
+  // Cold start (Fase 3): enquanto a API acorda, mostra a última versão salva
+  // neste navegador com aviso; a resposta nova substitui e renova o cache.
+  const cached = useMemo(() => loadCachedOverview(login, includeForks), [login, includeForks]);
+  useEffect(() => {
+    if (fresh) saveCachedOverview(login, includeForks, fresh);
+  }, [fresh, login, includeForks]);
+  const data = fresh ?? cached?.data ?? null;
 
-  if (loading) return <LoadingSkeleton />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data && loading) return <LoadingSkeleton />;
+  if (!data && error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <LoadingSkeleton />;
 
   const widgets = prefs.widgets || ["profile", "stats", "repos_by_year", "languages"];
   const show = (w) => widgets.includes(w);
@@ -34,7 +44,19 @@ export default function Overview() {
 
   return (
     <div className="stack">
-      {data.meta.stale && <p className="notice">Exibindo dados salvos: o GitHub não respondeu na última atualização.</p>}
+      {!fresh && cached && (
+        <p className="notice" role="status">
+          {error
+            ? `Não foi possível atualizar agora; exibindo a última versão salva neste navegador (${formatDateTime(new Date(cached.savedAt).toISOString())}).`
+            : `Exibindo a última versão salva neste navegador (${formatDateTime(new Date(cached.savedAt).toISOString())}) enquanto atualiza — na primeira visita o servidor pode levar até cerca de um minuto para acordar.`}{" "}
+          {error && (
+            <button className="btn ghost" onClick={reload}>
+              Tentar novamente
+            </button>
+          )}
+        </p>
+      )}
+      {data.meta?.stale && <p className="notice">Exibindo dados salvos: o GitHub não respondeu na última atualização.</p>}
       {show("profile") && <ProfileCard user={data.profile} />}
       {show("stats") && (
         <div className="grid-3">

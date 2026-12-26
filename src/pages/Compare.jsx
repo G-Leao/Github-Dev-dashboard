@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import AiPanel from "../components/AiPanel";
+import CompareSummary from "../components/CompareSummary";
+import WakingHint from "../components/WakingHint";
 import Icon from "../components/Icon";
 import { ErrorState } from "../components/StateMessage";
 import useApi from "../hooks/useApi";
@@ -243,10 +245,13 @@ function ComparePage({ query, setSearchParams }) {
         </p>
       )}
       {query && loading && (
-        <div className="compare-sides" role="status" aria-label="Comparando">
-          <div className="sk glass" style={{ height: 220 }} />
-          <div className="sk glass" style={{ height: 220 }} />
-        </div>
+        <>
+          <div className="compare-sides" role="status" aria-label="Comparando">
+            <div className="sk glass" style={{ height: 220 }} />
+            <div className="sk glass" style={{ height: 220 }} />
+          </div>
+          <WakingHint />
+        </>
       )}
       {query && error && <ErrorState error={error} onRetry={reload} />}
       {data && !loading && (
@@ -292,8 +297,14 @@ function ComparePage({ query, setSearchParams }) {
             <p className="muted small">Destaque verde indica o melhor valor por métrica; não é um veredito sobre qualidade.</p>
           </section>
           {query.mode === "profiles" && bothOk && (
-            <AiPanel title="Comparação com IA" label="Comparar com IA" body={{ login: query.a, kind: "compare", other: query.b }} />
+            <AiPanel
+              title="Comparação com IA"
+              label="Comparar com IA"
+              body={{ login: query.a, kind: "compare", other: query.b }}
+              fallback={<CompareSummary summary={data.summary} />}
+            />
           )}
+          {query.mode === "repos" && bothOk && <CompareSummary summary={data.summary} />}
         </>
       )}
     </div>

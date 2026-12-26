@@ -30,24 +30,57 @@ export async function toApiError(response) {
   return new ApiError(e.code || "REQUEST_FAILED", e.message || "A requisição falhou.", response.status, e);
 }
 
+// Cold start (Fase 3): o servidor gratuito dorme sem uso e a primeira
+// chamada pode falhar ou voltar 502/503 enquanto ele acorda. Leitura (GET)
+// tenta de novo com espera crescente; escrita nunca repete sozinha.
+export const RETRY_DELAYS_MS = [1500, 4000];
+
+const sleep = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      },
+      { once: true },
+    );
+  });
+
 export async function request(path, { method = "GET", body, signal } = {}) {
-  let response;
-  try {
-    response = await fetch(`${BASE}${path}`, {
-      method,
-      signal,
-      credentials: "include",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch (err) {
-    if (err.name === "AbortError") throw err;
-    throw new ApiError("NETWORK", "Não foi possível falar com o servidor.");
+  const attempts = method === "GET" ? RETRY_DELAYS_MS.length + 1 : 1;
+  for (let attempt = 0; ; attempt++) {
+    let response;
+    try {
+      response = await fetch(`${BASE}${path}`, {
+        method,
+        signal,
+        credentials: "include",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (err) {
+      if (err.name === "AbortError") throw err;
+      if (attempt < attempts - 1) {
+        await sleep(RETRY_DELAYS_MS[attempt], signal);
+        continue;
+      }
+      throw new ApiError("NETWORK", "Não foi possível falar com o servidor.");
+    }
+    if (!response.ok) {
+      const waking = [502, 503, 504].includes(response.status);
+      if (waking && attempt < attempts - 1) {
+        await sleep(RETRY_DELAYS_MS[attempt], signal);
+        continue;
+      }
+      throw await toApiError(response);
+    }
+    const data = await response.json().catch(() => ({}));
+    if (data?.meta?.rate) setRate(data.meta.rate);
+    return data;
   }
-  if (!response.ok) throw await toApiError(response);
-  const data = await response.json().catch(() => ({}));
-  if (data?.meta?.rate) setRate(data.meta.rate);
-  return data;
 }
 
 const enc = encodeURIComponent;

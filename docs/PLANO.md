@@ -82,8 +82,7 @@ PostgreSQL), testes/lint/build do front sem regressão.
 
 ## Fase 2 — Comparar dois perfis lado a lado, completo ✅
 
-**Implementada nesta branch** (`feat/fase2-comparar-completo`), aguardando
-revisão e merge manual. Entregue conforme o escopo abaixo, com dois ajustes
+**Concluída e mergeada** (PR #7, 26/12/2026). Entregue conforme o escopo abaixo, com dois ajustes
 ao código real: a comparação de repositórios ganhou o mesmo carregamento em
 paralelo e isolamento de erro por lado (paridade visual), e a sincronização
 ganhou uma trava por login — sem ela, dois repositórios do mesmo dono
@@ -112,6 +111,21 @@ Validação: pytest do backend, testes/lint/build do front, conferência visual
 da página com dois perfis reais.
 
 ## Fase 3 — Opinião da IA na comparação + polimento
+
+**Implementada nesta branch** (`feat/fase3-ia-comparacao-polimento`),
+aguardando revisão e merge manual. Entregue conforme o escopo abaixo: o
+resumo sem IA é calculado no servidor (`summary` na resposta da comparação,
+também para repositórios) e aparece para visitante deslogado, quando a IA
+não está configurada (a tela sabe pelo `configured` de `GET /ai/quota`, sem
+precisar clicar e falhar) e quando a geração erra ou bate na cota; com a IA
+funcionando, ele fica recolhido em "Ver o resumo dos números (sem IA)". O
+prompt `compare` subiu para a versão 2.1 (invalida o cache de análises) e o
+contexto ganhou `comparacao_calculada` (diferenças, linguagens em comum/de
+um lado só, idade das contas). No cold start, a Overview guarda a última
+resposta do perfil no navegador e a exibe com aviso enquanto atualiza,
+leituras GET repetem após falha de rede/502/503/504 com espera crescente
+(escrita nunca repete) e carregamentos longos avisam que o servidor
+gratuito pode levar até cerca de um minuto para acordar.
 
 Escopo fechado:
 

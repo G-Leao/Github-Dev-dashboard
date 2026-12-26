@@ -167,3 +167,50 @@ def repo_context(repo, details: dict) -> dict:
         },
         "arvore_truncada": details["tree_truncated"],
     }
+
+
+# Métricas comparadas lado a lado no contexto da IA: o código calcula a
+# diferença, o modelo só interpreta (Fase 3 do docs/PLANO.md).
+_COMPARE_METRICS = [
+    ("seguidores", ("perfil", "seguidores")),
+    ("seguindo", ("perfil", "seguindo")),
+    ("repositorios_publicos", ("perfil", "repositorios_publicos")),
+    ("repositorios_proprios_sem_forks", ("metricas", "repositorios_proprios_sem_forks")),
+    ("estrelas_totais_sem_forks", ("metricas", "estrelas_totais_sem_forks")),
+    ("com_push_nos_ultimos_90_dias", ("metricas", "com_push_nos_ultimos_90_dias")),
+    ("sem_descricao", ("metricas", "sem_descricao")),
+    ("sem_topicos", ("metricas", "sem_topicos")),
+    ("com_homepage", ("metricas", "com_homepage")),
+]
+
+
+def _dig(ctx: dict, path: tuple[str, str]):
+    return (ctx.get(path[0]) or {}).get(path[1])
+
+
+def compare_context(ctx_a: dict, ctx_b: dict) -> dict:
+    """Contexto da comparação: os dois perfis + diferenças já calculadas."""
+    diferencas = {}
+    for label, path in _COMPARE_METRICS:
+        a, b = _dig(ctx_a, path), _dig(ctx_b, path)
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+            diferencas[label] = {"lado_a": a, "lado_b": b, "diferenca_a_menos_b": a - b}
+
+    def langs(ctx):
+        return [i["nome"] for i in (_dig(ctx, ("metricas", "linguagens")) or {}).get("top", [])]
+
+    langs_a, langs_b = langs(ctx_a), langs(ctx_b)
+    return {
+        "lado_a": ctx_a,
+        "lado_b": ctx_b,
+        "comparacao_calculada": {
+            "diferencas": diferencas,
+            "linguagens_em_comum": [name for name in langs_a if name in langs_b],
+            "linguagens_so_lado_a": [name for name in langs_a if name not in langs_b],
+            "linguagens_so_lado_b": [name for name in langs_b if name not in langs_a],
+            "conta_criada_em": {
+                "lado_a": _dig(ctx_a, ("perfil", "conta_criada_em")),
+                "lado_b": _dig(ctx_b, ("perfil", "conta_criada_em")),
+            },
+        },
+    }
