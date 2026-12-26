@@ -23,6 +23,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.db.session import get_session
 from app.services import analytics
+from app.services.compare_summary import summarize
 from app.services.github_client import GitHubClient
 from app.services.profile_review import review_profile
 from app.services.repo_health import analyze_repo
@@ -151,11 +152,22 @@ async def compare_profiles(
         ("Idade da conta (dias)", "account_age_days", None),
         ("Nota de apresentação do perfil", "review_score", "higher"),
     ]
+    out_rows = [{"label": lbl, "values": [s[k] if s else None for s in items], "better": d} for lbl, k, d in rows]
+    summary = None
+    if all(items):
+        summary = summarize(
+            [f"@{s['login']}" for s in items],
+            out_rows,
+            languages=[s["languages"] for s in items],
+            account_age_days=[s["account_age_days"] for s in items],
+        )
     return {
         "items": items,
         "errors": errors,
-        "rows": [{"label": lbl, "values": [s[k] if s else None for s in items], "better": d} for lbl, k, d in rows],
+        "rows": out_rows,
         "languages": [s["languages"] if s else [] for s in items],
+        # Fallback honesto sem IA (Fase 3): resumo determinístico dos números.
+        "summary": summary,
     }
 
 
@@ -210,8 +222,6 @@ async def compare_repos(
         ("Testes", values(lambda x: x["signals"]["has_tests"]), None),
         ("CI", values(lambda x: x["signals"]["has_ci"]), None),
     ]
-    return {
-        "items": items,
-        "errors": errors,
-        "rows": [{"label": lbl, "values": v, "better": d} for lbl, v, d in rows],
-    }
+    out_rows = [{"label": lbl, "values": v, "better": d} for lbl, v, d in rows]
+    summary = summarize([x["repo"]["full_name"] for x in items], out_rows) if all(items) else None
+    return {"items": items, "errors": errors, "rows": out_rows, "summary": summary}

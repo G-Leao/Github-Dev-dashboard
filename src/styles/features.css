@@ -111,3 +111,12 @@
   .compare-langs li { grid-template-columns: 90px 1fr 40px; }
   .compare-table { font-size: .85rem; }
 }
+
+/* ---- Fase 3: resumo sem IA + cold start ---- */
+.compare-summary { display: grid; gap: 8px; }
+.compare-summary h3 { margin: 0; font-size: 1rem; }
+.compare-summary ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.compare-summary p { margin: 0; }
+.compare-summary-details > summary { cursor: pointer; color: var(--color-text-secondary); font-size: .9rem; padding: 4px 2px; }
+.compare-summary-details > .compare-summary { margin-top: 8px; }
+.waking-hint { margin: 0; }

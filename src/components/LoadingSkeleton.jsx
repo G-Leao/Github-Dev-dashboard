@@ -1,3 +1,5 @@
+import WakingHint from "./WakingHint";
+
 export default function LoadingSkeleton() {
   return (
     <div className="skeleton-wrap" aria-busy="true" aria-label="Carregando">
@@ -9,6 +11,7 @@ export default function LoadingSkeleton() {
         <div className="sk glass" style={{ height: 260 }} />
         <div className="sk glass" style={{ height: 260 }} />
       </div>
+      <WakingHint />
     </div>
   );
 }

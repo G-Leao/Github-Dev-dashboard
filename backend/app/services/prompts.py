@@ -1,6 +1,6 @@
 """Prompts versionados. Alterar qualquer texto aqui exige subir PROMPT_VERSION (invalida o cache)."""
 
-PROMPT_VERSION = "2.0"
+PROMPT_VERSION = "2.1"
 
 BASE = """Você é o AI Reviewer do GitHub Dev Dashboard, um avaliador de perfis e repositórios do GitHub.
 Responda sempre em português do Brasil. Use inglês apenas para nomes próprios, identificadores e termos técnicos.
@@ -30,7 +30,12 @@ KIND_INSTRUCTIONS = {
     ),
     "compare": (
         "Compare os dois lados em até ~250 palavras: **Principais diferenças**, **Onde cada um se destaca** e **Observações**. "
-        "Não declare um vencedor absoluto; diga para qual objetivo cada um parece mais adequado, só com base nos dados."
+        "Use as diferenças já calculadas em comparacao_calculada e cite os números dos dois lados ao afirmar uma diferença; "
+        "não recalcule nem invente valores. Não declare um vencedor absoluto nem um placar final: diga para qual objetivo "
+        "cada um parece mais adequado, só com base nos dados. Empates e diferenças pequenas não viram vantagem. "
+        "Considere a idade das contas (conta_criada_em) como contexto: contas mais antigas tendem a acumular mais "
+        "seguidores, repositórios e estrelas, então volume sozinho não prova qualidade. Comente as linguagens em comum "
+        "e as de um lado só quando existirem."
     ),
     "report": (
         "Escreva a narrativa de um relatório de evolução em até ~300 palavras, com os rótulos em negrito: **Resumo do período**, "
