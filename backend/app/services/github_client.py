@@ -1,7 +1,14 @@
-"""Cliente da API do GitHub com cache em PostgreSQL.
+"""Cliente da API do GitHub com cache em memória na frente do cache em PostgreSQL.
 
-- Requisições condicionais (ETag): um 304 renova o cache sem gastar o limite primário.
-- TTL por recurso e *stale-if-error*: se o GitHub falhar ou o limite acabar, devolve o último dado.
+- Memória (LRU, limite configurável): acerto válido não toca banco nem GitHub.
+  Entrada vencida fica guardada como reserva para ETag e *stale-if-error*.
+- PostgreSQL (`github_cache`): sobrevive a reinícios/cold start; acerto válido
+  no banco popula a memória. Falha ao ler/gravar o cache no banco não derruba
+  a requisição quando há dado em memória ou resposta do GitHub.
+- Requisições condicionais (ETag): um 304 renova só a validade, sem gastar o
+  limite primário e sem fingir que o payload é novo (`fetched_at` não muda).
+- TTL por recurso e *stale-if-error*: se o GitHub falhar ou o limite acabar,
+  devolve o último dado conhecido e marca `stale`.
 - Coalescing: pedidos idênticos simultâneos compartilham uma única chamada.
 - Paginação completa de listas e consulta GraphQL (exige token).
 """
@@ -10,9 +17,10 @@ import asyncio
 import hashlib
 import json
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 from sqlalchemy.dialects.postgresql import insert
@@ -55,6 +63,17 @@ class Fetched:
 
 
 @dataclass
+class CacheEntry:
+    payload: Any
+    etag: str | None
+    fetched_at: datetime
+    expires_at: datetime
+
+    def fresh(self, now: datetime) -> bool:
+        return self.expires_at > now
+
+
+@dataclass
 class RateState:
     limit: int | None = None
     remaining: int | None = None
@@ -75,8 +94,54 @@ def _key(method: str, path: str, params: dict | None) -> str:
     return raw
 
 
+class CacheStore(Protocol):
+    """Persistência do cache (PostgreSQL em produção; substituível em testes)."""
+
+    async def read(self, key: str) -> CacheEntry | None: ...
+
+    async def write(self, key: str, entry: CacheEntry) -> None: ...
+
+    async def touch(self, key: str, expires_at: datetime) -> None: ...
+
+
+class PostgresCacheStore:
+    async def read(self, key: str) -> CacheEntry | None:
+        async with session_scope() as s:
+            row = await s.get(GithubCache, key)
+            if row is None:
+                return None
+            return CacheEntry(row.payload, row.etag, row.fetched_at, row.expires_at)
+
+    async def write(self, key: str, entry: CacheEntry) -> None:
+        values = {
+            "cache_key": key,
+            "etag": entry.etag,
+            "payload": entry.payload,
+            "fetched_at": entry.fetched_at,
+            "expires_at": entry.expires_at,
+        }
+        stmt = insert(GithubCache).values(**values)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["cache_key"], set_={k: v for k, v in values.items() if k != "cache_key"}
+        )
+        async with session_scope() as s:
+            await s.execute(stmt)
+
+    async def touch(self, key: str, expires_at: datetime) -> None:
+        # 304: o payload continua o mesmo; só a validade é renovada.
+        async with session_scope() as s:
+            row = await s.get(GithubCache, key)
+            if row:
+                row.expires_at = expires_at
+
+
 class GitHubClient:
-    def __init__(self, settings: Settings, http: httpx.AsyncClient | None = None):
+    def __init__(
+        self,
+        settings: Settings,
+        http: httpx.AsyncClient | None = None,
+        store: CacheStore | None = None,
+    ):
         self.settings = settings
         headers = {
             "Accept": "application/vnd.github+json",
@@ -90,6 +155,11 @@ class GitHubClient:
             headers=headers,
             timeout=settings.github_timeout_seconds,
         )
+        self._store = store or PostgresCacheStore()
+        self._memory: OrderedDict[str, CacheEntry] = OrderedDict()
+        self._memory_max = max(0, settings.cache_memory_max_entries)
+        self._hits = 0
+        self._misses = 0
         self._inflight: dict[str, asyncio.Task] = {}
         self.rate = RateState(authenticated=bool(settings.github_token))
 
@@ -99,6 +169,14 @@ class GitHubClient:
 
     async def aclose(self) -> None:
         await self._http.aclose()
+
+    def cache_stats(self) -> dict:
+        return {
+            "memory_entries": len(self._memory),
+            "memory_max_entries": self._memory_max,
+            "memory_hits": self._hits,
+            "memory_misses": self._misses,
+        }
 
     # ---- API pública -----------------------------------------------------------------
 
@@ -135,6 +213,22 @@ class GitHubClient:
         ttl = ttl or self.settings.ttl_graphql
         return await self._coalesced(key, lambda: self._load(key, "POST", "/graphql", None, body, ttl, "Perfil"))
 
+    # ---- cache em memória --------------------------------------------------------------
+
+    def _memory_get(self, key: str) -> CacheEntry | None:
+        entry = self._memory.get(key)
+        if entry is not None:
+            self._memory.move_to_end(key)
+        return entry
+
+    def _memory_put(self, key: str, entry: CacheEntry) -> None:
+        if self._memory_max == 0:
+            return
+        self._memory[key] = entry
+        self._memory.move_to_end(key)
+        while len(self._memory) > self._memory_max:
+            self._memory.popitem(last=False)
+
     # ---- internos --------------------------------------------------------------------
 
     async def _coalesced(self, key: str, factory) -> Fetched:
@@ -145,35 +239,24 @@ class GitHubClient:
             task.add_done_callback(lambda _t, k=key: self._inflight.pop(k, None))
         return await asyncio.shield(task)
 
-    async def _read_cache(self, key: str) -> GithubCache | None:
-        async with session_scope() as s:
-            return await s.get(GithubCache, key)
+    async def _store_read(self, key: str) -> CacheEntry | None:
+        try:
+            return await self._store.read(key)
+        except Exception as exc:  # noqa: BLE001 - cache fora do ar não pode derrubar a leitura
+            log.warning("github_cache_read_failed", extra={"error": type(exc).__name__})
+            return None
 
-    async def _write_cache(self, key, etag, payload, ttl) -> datetime:
-        now = _now()
-        values = {
-            "cache_key": key,
-            "etag": etag,
-            "payload": payload,
-            "fetched_at": now,
-            "expires_at": now + timedelta(seconds=ttl),
-        }
-        stmt = insert(GithubCache).values(**values)
-        stmt = stmt.on_conflict_do_update(
-            index_elements=["cache_key"], set_={k: v for k, v in values.items() if k != "cache_key"}
-        )
-        async with session_scope() as s:
-            await s.execute(stmt)
-        return now
+    async def _store_write(self, key: str, entry: CacheEntry) -> None:
+        try:
+            await self._store.write(key, entry)
+        except Exception as exc:  # noqa: BLE001 - a memória já guarda o dado
+            log.warning("github_cache_write_failed", extra={"error": type(exc).__name__})
 
-    async def _touch_cache(self, key: str, ttl: int) -> datetime:
-        now = _now()
-        async with session_scope() as s:
-            row = await s.get(GithubCache, key)
-            if row:
-                row.fetched_at = now
-                row.expires_at = now + timedelta(seconds=ttl)
-        return now
+    async def _store_touch(self, key: str, expires_at: datetime) -> None:
+        try:
+            await self._store.touch(key, expires_at)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("github_cache_touch_failed", extra={"error": type(exc).__name__})
 
     def _track_rate(self, response: httpx.Response) -> None:
         h = response.headers
@@ -186,9 +269,20 @@ class GitHubClient:
             )
 
     async def _load(self, key, method, path, params, body, ttl, what) -> Fetched:
-        cached = await self._read_cache(key)
-        if cached and cached.expires_at > _now():
+        now = _now()
+        cached = self._memory_get(key)
+        if cached is not None and cached.fresh(now):
+            self._hits += 1
             return Fetched(cached.payload, False, cached.fetched_at)
+        self._misses += 1
+
+        stored = await self._store_read(key)
+        if stored is not None and stored.fresh(now):
+            self._memory_put(key, stored)
+            return Fetched(stored.payload, False, stored.fetched_at)
+        if stored is not None and (cached is None or stored.fetched_at >= cached.fetched_at):
+            cached = stored
+            self._memory_put(key, stored)
 
         headers = {}
         if cached and cached.etag and method == "GET":
@@ -205,14 +299,20 @@ class GitHubClient:
         status = response.status_code
 
         if status == 304 and cached:
-            return Fetched(cached.payload, False, await self._touch_cache(key, ttl))
+            renewed = CacheEntry(cached.payload, cached.etag, cached.fetched_at, _now() + timedelta(seconds=ttl))
+            self._memory_put(key, renewed)
+            await self._store_touch(key, renewed.expires_at)
+            return Fetched(renewed.payload, False, renewed.fetched_at)
         if status == 200:
             payload = response.json()
             if method == "POST" and isinstance(payload, dict) and payload.get("errors") and not payload.get("data"):
                 if cached:
                     return Fetched(cached.payload, True, cached.fetched_at)
                 raise GitHubUnavailable()
-            fetched_at = await self._write_cache(key, response.headers.get("etag"), payload, ttl)
+            fetched_at = _now()
+            entry = CacheEntry(payload, response.headers.get("etag"), fetched_at, fetched_at + timedelta(seconds=ttl))
+            self._memory_put(key, entry)
+            await self._store_write(key, entry)
             return Fetched(payload, False, fetched_at)
         if status == 404:
             raise GitHubNotFound(what)

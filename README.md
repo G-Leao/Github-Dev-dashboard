@@ -91,7 +91,7 @@ flowchart TB
 
 **Destaques de engenharia**
 
-- **Integração com o GitHub só no backend:** cache no PostgreSQL, requisições condicionais (ETag), paginação, *stale-if-error* e consolidação de chamadas simultâneas.
+- **Integração com o GitHub só no backend:** cache em memória e no PostgreSQL, requisições condicionais (ETag), paginação, *stale-if-error* e consolidação de chamadas simultâneas.
 - **IA desacoplada:** o Gemini fica atrás de uma interface de provedor (`backend/app/services/gemini.py` / `ai_service.py`), com cache, controle de uso diário, limite de concorrência e respostas via Server-Sent Events.
 - **Segredos no servidor:** nenhuma chave chega ao frontend; em desenvolvimento o Vite faz proxy de `/api` para o backend (`vite.config.js`), mantendo a mesma origem para os cookies de sessão.
 - **Camadas separadas:** `api/v1` (endpoints), `services` (regras e cálculos), `models` (SQLAlchemy), `schemas`, `db` e `core` (configuração, segurança, rate limit e logs).

@@ -26,7 +26,7 @@ flowchart LR
 | `core` | Configuração, erros tipados, logs JSON com `request_id`, rate limit, hash de senha e sessões |
 
 ### Cliente do GitHub
-Requisições condicionais (ETag; um 304 renova o cache sem gastar cota), cache em tabela com TTL, *stale-if-error* (se o GitHub falha, serve o último dado salvo e marca `stale`), coalescência de chamadas idênticas simultâneas, paginação completa e GraphQL (calendário de contribuições, fixados, bytes por linguagem) quando há `GITHUB_TOKEN`.
+Cache em duas camadas: memória do processo (LRU, `CACHE_MEMORY_MAX_ENTRIES`) na frente da tabela `github_cache` no PostgreSQL, que sobrevive a reinícios e popula a memória no primeiro acesso. Requisições condicionais (ETag; um 304 renova só a validade, sem gastar cota), TTL por recurso, *stale-if-error* (se o GitHub falha, serve o último dado salvo e marca `stale`), coalescência de chamadas idênticas simultâneas, paginação completa e GraphQL (calendário de contribuições, fixados, bytes por linguagem) quando há `GITHUB_TOKEN`. A sincronização busca repositórios, eventos e GraphQL em paralelo e não reescreve as tabelas quando nenhum payload mudou desde a última sincronização. O plano em fases de cache/comparação está em `docs/PLANO.md`.
 
 ### IA
 1. O cliente envia só `login`, `kind` e a pergunta (até 500 caracteres) mais até 6 turnos de histórico. O contexto é montado no servidor.

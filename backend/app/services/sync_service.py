@@ -1,5 +1,6 @@
 """Sincroniza perfil, repositórios, eventos, calendário e idiomas do GitHub no PostgreSQL."""
 
+import asyncio
 import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -21,7 +22,7 @@ from app.models import (
     RepoSnapshot,
 )
 from app.services import analytics
-from app.services.github_client import GitHubClient
+from app.services.github_client import Fetched, GitHubClient
 
 log = get_logger(__name__)
 
@@ -101,25 +102,72 @@ async def ensure_profile(
         age = (datetime.now(UTC) - profile.synced_at).total_seconds()
         if age < settings.sync_min_interval:
             return SyncResult(profile, profile.stale)
-    return await sync_profile(session, gh, settings, key)
+    return await sync_profile(session, gh, settings, key, existing=profile)
 
 
-async def sync_profile(session: AsyncSession, gh: GitHubClient, settings: Settings, key: str) -> SyncResult:
-    user = await gh.get(f"/users/{key}", ttl=settings.ttl_profile, what="Usuário")
-    repos = await gh.get_paginated(
-        f"/users/{key}/repos", {"sort": "pushed", "type": "owner"}, ttl=settings.ttl_repos, what="Repositórios"
-    )
-    stale = user.stale or repos.stale
+async def _events_or_none(gh: GitHubClient, settings: Settings, key: str) -> Fetched | None:
     try:
-        events = await gh.get(f"/users/{key}/events/public", {"per_page": 100}, ttl=settings.ttl_events, what="Eventos")
-        stale = stale or events.stale
-        events_data = events.data
+        return await gh.get(f"/users/{key}/events/public", {"per_page": 100}, ttl=settings.ttl_events, what="Eventos")
     except AppError as exc:
         log.warning("events_unavailable", extra={"login": key, "code": exc.code})
-        events_data = []
+        return None
+
+
+async def _graphql_or_none(gh: GitHubClient, settings: Settings, key: str) -> Fetched | None:
+    if not gh.has_token:
+        return None
+    try:
+        return await gh.graphql(GRAPHQL_QUERY, {"login": key}, ttl=settings.ttl_graphql)
+    except AppError as exc:
+        log.warning("graphql_unavailable", extra={"login": key, "code": exc.code})
+        return None
+
+
+async def sync_profile(
+    session: AsyncSession,
+    gh: GitHubClient,
+    settings: Settings,
+    key: str,
+    existing: GithubProfile | None = None,
+) -> SyncResult:
+    # Usuário primeiro: se não existir, não gastamos cota com o resto.
+    user = await gh.get(f"/users/{key}", ttl=settings.ttl_profile, what="Usuário")
+    repos, events, graphql = await asyncio.gather(
+        gh.get_paginated(
+            f"/users/{key}/repos", {"sort": "pushed", "type": "owner"}, ttl=settings.ttl_repos, what="Repositórios"
+        ),
+        _events_or_none(gh, settings, key),
+        _graphql_or_none(gh, settings, key),
+    )
+    stale = user.stale or repos.stale or events is None or events.stale
+    events_data = events.data if events else []
 
     u = user.data
     now = datetime.now(UTC)
+
+    if existing is None:
+        existing = (await session.execute(select(GithubProfile).where(GithubProfile.login == key))).scalar_one_or_none()
+    # Nada novo desde a última sincronização: as tabelas já refletem estes
+    # payloads, então reescrever perfil/repos/eventos/calendário/snapshots é
+    # só custo. Só o marcador de sincronização (e o stale) é atualizado.
+    # O snapshot do dia precisa existir, senão a sincronização completa roda
+    # para gerá-lo.
+    fetched_ats = [user.fetched_at, repos.fetched_at]
+    if events:
+        fetched_ats.append(events.fetched_at)
+    if graphql:
+        fetched_ats.append(graphql.fetched_at)
+    if (
+        existing is not None
+        and existing.github_id == u["id"]
+        and existing.synced_at is not None
+        and all(fetched_at <= existing.synced_at for fetched_at in fetched_ats)
+        and await session.get(ProfileSnapshot, (existing.id, now.date())) is not None
+    ):
+        existing.synced_at = now
+        existing.stale = stale
+        await session.commit()
+        return SyncResult(existing, stale)
     values = {
         "github_id": u["id"],
         "login": key,
@@ -168,8 +216,8 @@ async def sync_profile(session: AsyncSession, gh: GitHubClient, settings: Settin
             insert(ActivityEvent).values(event_rows).on_conflict_do_nothing(index_elements=["github_event_id"])
         )
 
-    if gh.has_token:
-        await _sync_graphql(session, gh, settings, key, profile_id)
+    if graphql:
+        await _apply_graphql(session, graphql, profile_id)
 
     await _snapshot(session, profile_id, u, now.date())
     await session.commit()
@@ -179,12 +227,7 @@ async def sync_profile(session: AsyncSession, gh: GitHubClient, settings: Settin
     return SyncResult(profile, stale)
 
 
-async def _sync_graphql(session, gh, settings, key, profile_id) -> None:
-    try:
-        result = await gh.graphql(GRAPHQL_QUERY, {"login": key}, ttl=settings.ttl_graphql)
-    except AppError as exc:
-        log.warning("graphql_unavailable", extra={"login": key, "code": exc.code})
-        return
+async def _apply_graphql(session, result: Fetched, profile_id) -> None:
     data = ((result.data or {}).get("data") or {}).get("user")
     if not data:
         return
