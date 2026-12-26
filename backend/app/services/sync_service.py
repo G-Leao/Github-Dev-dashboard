@@ -93,16 +93,25 @@ def _repo_values(profile_id: int, r: dict) -> dict:
     }
 
 
+# Uma sincronização por login de cada vez: sem isso, dois lados da comparação
+# de repositórios do mesmo dono (ou duas requisições simultâneas do mesmo
+# perfil) disputam o insert do perfil e um deles quebra em violação de
+# unicidade. Quem espera relê o perfil já sincronizado ao entrar.
+_sync_locks: dict[str, asyncio.Lock] = {}
+
+
 async def ensure_profile(
     session: AsyncSession, gh: GitHubClient, settings: Settings, login: str, force: bool = False
 ) -> SyncResult:
     key = normalize_login(login)
-    profile = (await session.execute(select(GithubProfile).where(GithubProfile.login == key))).scalar_one_or_none()
-    if profile and profile.synced_at and not force:
-        age = (datetime.now(UTC) - profile.synced_at).total_seconds()
-        if age < settings.sync_min_interval:
-            return SyncResult(profile, profile.stale)
-    return await sync_profile(session, gh, settings, key, existing=profile)
+    lock = _sync_locks.setdefault(key, asyncio.Lock())
+    async with lock:
+        profile = (await session.execute(select(GithubProfile).where(GithubProfile.login == key))).scalar_one_or_none()
+        if profile and profile.synced_at and not force:
+            age = (datetime.now(UTC) - profile.synced_at).total_seconds()
+            if age < settings.sync_min_interval:
+                return SyncResult(profile, profile.stale)
+        return await sync_profile(session, gh, settings, key, existing=profile)
 
 
 async def _events_or_none(gh: GitHubClient, settings: Settings, key: str) -> Fetched | None:
