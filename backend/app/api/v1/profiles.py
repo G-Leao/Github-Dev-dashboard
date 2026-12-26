@@ -35,8 +35,12 @@ async def load_profile(
     force: bool = False,
 ) -> SyncResult:
     result = await ensure_profile(session, gh, settings, login, force=force)
-    result.profile.last_viewed_at = datetime.now(UTC)
-    await session.commit()
+    # last_viewed_at serve para retenção (dias): gravar em toda leitura é um
+    # commit por endpoint sem ganho. Só atualiza se estiver velho.
+    viewed = result.profile.last_viewed_at
+    if viewed is None or datetime.now(UTC) - viewed > timedelta(hours=1):
+        result.profile.last_viewed_at = datetime.now(UTC)
+        await session.commit()
     return result
 
 

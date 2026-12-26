@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     ttl_graphql: int = 21600
     ttl_repo_details: int = 21600
     sync_min_interval: int = 300
+    # Entradas do cache em memória na frente do PostgreSQL (0 desliga a memória).
+    cache_memory_max_entries: int = 256
 
     # IA
     gemini_api_key: str | None = None

@@ -32,5 +32,6 @@ async def rate_limit(request: Request):
             "remaining": rate.remaining,
             "reset": rate.reset,
             "authenticated": rate.authenticated,
-        }
+        },
+        "cache": get_gh(request).cache_stats(),
     }

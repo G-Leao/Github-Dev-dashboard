@@ -70,7 +70,7 @@ async def run_retention(settings: Settings) -> dict:
         out["ai_analyses"] = r.rowcount
         r = await s.execute(delete(UserSession).where(UserSession.expires_at < now))
         out["sessions"] = r.rowcount
-        r = await s.execute(delete(GithubCache).where(GithubCache.fetched_at < now - timedelta(days=7)))
+        r = await s.execute(delete(GithubCache).where(GithubCache.expires_at < now - timedelta(days=7)))
         out["http_cache"] = r.rowcount
         r = await s.execute(delete(SearchHistory).where(SearchHistory.searched_at < now - timedelta(days=365)))
         out["search_history"] = r.rowcount
