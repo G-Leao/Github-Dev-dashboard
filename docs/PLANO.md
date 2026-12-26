@@ -47,7 +47,9 @@ demorando enquanto o processo sobe. O cache reduz o trabalho **depois** que
 ele acorda (e nas visitas seguintes). Mostrar o último dado salvo no front
 enquanto a API acorda entra no polimento da Fase 3.
 
-## Fase 1 — Cache das consultas ao GitHub no backend
+## Fase 1 — Cache das consultas ao GitHub no backend ✅
+
+**Concluída e mergeada** (PR #6, 26/12/2026).
 
 Base que acelera tudo, incluindo a comparação das fases seguintes.
 
@@ -78,7 +80,16 @@ Fora da Fase 1: qualquer mudança no front, na comparação ou na IA.
 Validação: `ruff check`/`ruff format --check`, pytest do backend (CI, com
 PostgreSQL), testes/lint/build do front sem regressão.
 
-## Fase 2 — Comparar dois perfis lado a lado, completo
+## Fase 2 — Comparar dois perfis lado a lado, completo ✅
+
+**Implementada nesta branch** (`feat/fase2-comparar-completo`), aguardando
+revisão e merge manual. Entregue conforme o escopo abaixo, com dois ajustes
+ao código real: a comparação de repositórios ganhou o mesmo carregamento em
+paralelo e isolamento de erro por lado (paridade visual), e a sincronização
+ganhou uma trava por login — sem ela, dois repositórios do mesmo dono
+comparados em paralelo disputavam o insert do perfil. Um lado que falha
+devolve `items[i] = null` e `errors[i]` com código/mensagem (HTTP 200);
+formato inválido e mesmo perfil/repositório dos dois lados continuam 422.
 
 Escopo fechado:
 

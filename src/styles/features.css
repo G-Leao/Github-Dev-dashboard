@@ -85,3 +85,29 @@
 .achievements li.earned { border-color: var(--color-success); background: rgba(63, 185, 80, .08); }
 .achievements li.locked { opacity: .65; }
 @media (max-width: 640px) { .level-card { flex-direction: column; align-items: stretch; } }
+
+/* ---- comparar (Fase 2) ---- */
+.compare-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+.compare-side { display: grid; gap: 10px; align-content: start; }
+.compare-side h3, .compare-side h4, .compare-side p { margin: 0; }
+.compare-side h4 { font-size: .85rem; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.compare-head { display: flex; align-items: center; gap: 14px; }
+.compare-head img { border-radius: 50%; flex: none; }
+.compare-head a { color: var(--color-brand-strong); text-decoration: none; }
+.compare-head a:hover { text-decoration: underline; }
+.compare-head .chip { margin-left: auto; }
+.compare-side-error { border-color: rgba(var(--danger-rgb) / .45); }
+.compare-langs { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.compare-langs li { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 10px; font-size: .9rem; }
+.compare-langs .bar { height: 8px; }
+.compare-repos { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.compare-repos li { display: grid; gap: 2px; }
+.compare-repos a { color: var(--color-text-primary); font-weight: 600; text-decoration: none; }
+.compare-repos a:hover { text-decoration: underline; }
+.compare-repos svg { vertical-align: -2px; }
+.compare-swap { display: inline-flex; align-items: center; justify-content: center; padding-inline: 12px; }
+@media (max-width: 760px) {
+  .compare-sides { grid-template-columns: 1fr; }
+  .compare-langs li { grid-template-columns: 90px 1fr 40px; }
+  .compare-table { font-size: .85rem; }
+}
