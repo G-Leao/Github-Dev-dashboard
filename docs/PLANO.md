@@ -143,6 +143,37 @@ Escopo fechado:
 Validação: pytest do backend, testes/lint/build do front, teste manual do
 fluxo com e sem IA disponível.
 
+## Fase 4: exportar a comparação em Markdown
+
+Depois das três fases, a comparação completa só existia na tela e no link
+compartilhável. Quem queria guardar ou colar o resultado em outro lugar
+precisava copiar a tabela na mão. O relatório de evolução já exportava em
+Markdown; a comparação passa a fazer o mesmo.
+
+Escopo fechado:
+
+- Botão "Baixar Markdown" na página Comparar, visível quando há uma
+  comparação carregada, reaproveitando o download que Relatórios e
+  Configurações já usam. Nenhuma chamada nova à API: o arquivo é montado no
+  front a partir dos dados que já estão na tela.
+- O arquivo traz os dois lados (perfil com linguagens e repositórios em
+  destaque, ou repositório com nota de saúde, linguagem e tópicos), a tabela
+  de métricas com o melhor valor em negrito, o resumo dos números sem IA
+  quando ele existe, a data de geração e o link compartilhável para
+  reproduzir a comparação.
+- Um lado que falhou entra no arquivo com a mensagem de erro e "sem dado" na
+  tabela, sem apagar o outro lado, igual à tela.
+- Texto vindo do GitHub (bio, descrição, tópicos) é escapado para não
+  quebrar a tabela nem a estrutura do Markdown.
+- Testes da geração do arquivo (perfis, repositórios, lado com erro) e do
+  botão na página.
+
+Fora da Fase 4: exportar a opinião da IA (ela é gerada sob demanda e pode
+mudar; o arquivo registra os números e o resumo determinístico) e qualquer
+mudança no backend.
+
+Validação: testes/lint/build do front e pytest do backend sem regressão.
+
 ## Ordem e regra de execução
 
 Fase 1 → revisão/merge → Fase 2 → revisão/merge → Fase 3. Cada fase virou uma

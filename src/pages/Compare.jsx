@@ -7,8 +7,15 @@ import Icon from "../components/Icon";
 import { ErrorState } from "../components/StateMessage";
 import useApi from "../hooks/useApi";
 import { api } from "../services/api";
-import { bestIndex, compareSearchParams, readCompareQuery, validateCompare } from "../utils/compare";
-import { formatDate, formatNumber } from "../utils/formatters";
+import {
+  bestIndex,
+  compareSearchParams,
+  comparisonFileName,
+  comparisonMarkdown,
+  readCompareQuery,
+  validateCompare,
+} from "../utils/compare";
+import { downloadFile, formatDate, formatNumber } from "../utils/formatters";
 
 const show = (v) =>
   v === true ? "sim" : v === false ? "não" : typeof v === "number" ? formatNumber(v) : (v ?? "—");
@@ -164,6 +171,20 @@ function ComparePage({ query, setSearchParams }) {
     }
   };
 
+  const downloadMarkdown = () => {
+    const markdown = comparisonMarkdown({
+      mode: query.mode,
+      inputs,
+      items: data.items,
+      errors: data.errors,
+      rows: data.rows,
+      summary: data.summary,
+      url: window.location.href,
+      generatedAt: new Date().toLocaleDateString("pt-BR"),
+    });
+    downloadFile(comparisonFileName(query.mode, query.a, query.b), markdown, "text/markdown");
+  };
+
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -230,6 +251,11 @@ function ComparePage({ query, setSearchParams }) {
         {query && (
           <button className="btn" type="button" onClick={copyLink}>
             {copied ? "Link copiado" : "Copiar link"}
+          </button>
+        )}
+        {data && !loading && (
+          <button className="btn" type="button" onClick={downloadMarkdown}>
+            Baixar Markdown
           </button>
         )}
       </form>
