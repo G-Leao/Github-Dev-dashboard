@@ -50,7 +50,7 @@ Páginas reais da aplicação (rotas em `src/App.jsx`):
 | **Relatórios** | `/u/:login/reports` | Janelas de 30 ou 90 dias, exportação em Markdown e narrativa opcional por IA |
 | **Saúde do repositório** | `/repo/:owner/:name` | Documentação, manutenção, práticas, stack, licença, testes e CI, com evidências |
 | **Metas e XP** | `/goals` | Metas de commits, dias ativos, estrelas e repositórios, com conquistas e níveis |
-| **Comparação** | `/compare?a=usuario&b=outro` | Perfis ou repositórios lado a lado em paralelo (avatar, linguagens, destaques; um lado inválido não apaga o outro), URL compartilhável, botão de inverter os lados e apoio opcional da IA nos perfis |
+| **Comparação** | `/compare?a=usuario&b=outro` | Perfis ou repositórios lado a lado em paralelo (avatar, linguagens, destaques; um lado inválido não apaga o outro), URL compartilhável, botão de inverter os lados, opinião opcional da IA nos perfis e resumo dos números sem IA quando ela está indisponível |
 | **Favoritos** | `/favorites` | Repositórios favoritados, salvos na conta |
 | **Watchlist** | `/watchlist` | Acompanhamento de perfis de interesse |
 | **Configurações** | `/settings` | Preferências da conta, incluindo o perfil padrão exibido ao abrir o app |
@@ -107,7 +107,7 @@ Mais detalhes: [Arquitetura completa](docs/ARCHITECTURE.md) · [Deploy](docs/DEP
 | Dados | PostgreSQL 16, SQLAlchemy 2 assíncrono, asyncpg, Alembic |
 | IA | Google Gemini (via API REST do backend), SSE |
 | Qualidade | Vitest, Testing Library, ESLint, pytest, respx, Ruff, pip-audit, npm audit |
-| CI/Deploy | GitHub Actions (`.github/workflows/ci.yml`), Vercel (frontend) |
+| CI/Deploy | GitHub Actions (`.github/workflows/ci.yml`), Vercel (frontend), Render (API), Neon (banco) |
 
 ## Como rodar
 
@@ -206,7 +206,7 @@ A CI (`.github/workflows/ci.yml`) roda em push na `main` e em pull requests, com
 - **frontend:** `npm ci`, lint, testes, build, `build:check` e `npm audit --audit-level=high` (Node 22).
 - **backend:** PostgreSQL 16 como serviço, `ruff check`, `ruff format --check`, `pytest -q` e `pip-audit` (Python 3.13).
 
-> ⚠️ **Estado atual:** a CI apresentou falhas repetidas em 21–22/12/2026. No arquivo atual, a linha `TEST_DATABASE_URL` do job de backend está sem a indentação do bloco `env:`, o que invalida a configuração do job — corrigir a indentação e confirmar uma execução verde antes de tratar a CI como garantia. Parte da suíte simula as integrações externas, portanto não substitui uma validação ponta a ponta com os serviços reais.
+> **Estado atual (26/12/2026):** a CI está verde — as execuções recentes na `main` e nos PRs das Fases 1 a 3 do [plano de evolução](docs/PLANO.md) passaram nos dois jobs, e a API publicada no Render responde ao health check (`/api/v1/health`). Parte da suíte simula as integrações externas, portanto ela não substitui uma validação ponta a ponta com os serviços reais.
 
 ## Estrutura
 
@@ -259,6 +259,7 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 - [x] Confirmar execução verde da CI
 - [x] Publicar a API e apontar a demo para ela (rewrite de `/api/*` no `vercel.json`)
+- [x] Cache em memória, comparação completa e resumo sem IA (Fases 1 a 3 de [docs/PLANO.md](docs/PLANO.md))
 - [ ] Recuperação de senha e confirmação de e-mail
 - [ ] Rate limiting compartilhado entre instâncias
 - [ ] Testes ponta a ponta com GitHub e Gemini reais
