@@ -206,7 +206,7 @@ A CI (`.github/workflows/ci.yml`) roda em push na `main` e em pull requests, com
 - **frontend:** `npm ci`, lint, testes, build, `build:check` e `npm audit --audit-level=high` (Node 22).
 - **backend:** PostgreSQL 16 como serviço, `ruff check`, `ruff format --check`, `pytest -q` e `pip-audit` (Python 3.13).
 
-> **Estado atual (26/12/2026):** a CI está verde — as execuções recentes na `main` e nos PRs das Fases 1 a 3 do [plano de evolução](docs/PLANO.md) passaram nos dois jobs, e a API publicada no Render responde ao health check (`/api/v1/health`). Parte da suíte simula as integrações externas, portanto ela não substitui uma validação ponta a ponta com os serviços reais.
+> **Estado atual (26/12/2026):** a CI está verde, as execuções recentes na `main` e nos PRs das Fases 1 a 3 do [plano de evolução](docs/PLANO.md) passaram nos dois jobs, e a API publicada no Render responde ao health check (`/api/v1/health`). Parte da suíte simula as integrações externas, portanto ela não substitui uma validação ponta a ponta com os serviços reais.
 
 ## Estrutura
 
@@ -237,7 +237,7 @@ A CI (`.github/workflows/ci.yml`) roda em push na `main` e em pull requests, com
 
 Antes de publicar:
 
-1. Publique a API e, em `vercel.json`, aponte o rewrite de `/api/:path*` para o endereço real dela (hoje: `https://github-dev-dashboard-api.onrender.com/api/:path*`). Isso é necessário porque a CSP do frontend usa `connect-src 'self'`: o navegador só aceita chamadas para a mesma origem, então a API precisa ser acessada via proxy na mesma origem (o rewrite) — apontar o frontend direto para outro domínio seria bloqueado pela CSP.
+1. Publique a API e, em `vercel.json`, aponte o rewrite de `/api/:path*` para o endereço real dela (hoje: `https://github-dev-dashboard-api.onrender.com/api/:path*`). Isso é necessário porque a CSP do frontend usa `connect-src 'self'`: o navegador só aceita chamadas para a mesma origem, então a API precisa ser acessada via proxy na mesma origem (o rewrite), apontar o frontend direto para outro domínio seria bloqueado pela CSP.
 2. Configure as variáveis de ambiente no host, com `ENV=production`.
 3. Ajuste `FRONTEND_ORIGIN` e `API_PUBLIC_URL` para os endereços públicos.
 4. Rode `alembic upgrade head` no deploy e configure o comando de inicialização.
@@ -247,7 +247,7 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Status e limitações
 
-- Em desenvolvimento ativo; a demo pública usa a API no plano gratuito do Render, que dorme sem uso — o primeiro acesso pode demorar cerca de um minuto.
+- Em desenvolvimento ativo; a demo pública usa a API no plano gratuito do Render, que dorme sem uso, o primeiro acesso pode demorar cerca de um minuto.
 - O GitHub expõe cerca de 90 dias e até 300 eventos públicos.
 - O histórico de evolução começa no primeiro snapshot salvo pelo dashboard.
 - Calendário de contribuições e linguagens por bytes dependem de `GITHUB_TOKEN`.
@@ -259,7 +259,7 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 - [x] Confirmar execução verde da CI
 - [x] Publicar a API e apontar a demo para ela (rewrite de `/api/*` no `vercel.json`)
-- [x] Cache em memória, comparação completa e resumo sem IA (Fases 1 a 3 de [docs/PLANO.md](docs/PLANO.md))
+- [x] Cache em memória, comparação completa, resumo sem IA e exportação da comparação em Markdown (Fases 1 a 4 de [docs/PLANO.md](docs/PLANO.md))
 - [ ] Recuperação de senha e confirmação de e-mail
 - [ ] Rate limiting compartilhado entre instâncias
 - [ ] Testes ponta a ponta com GitHub e Gemini reais
@@ -267,7 +267,7 @@ Passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Licença
 
-Licença MIT — veja [LICENSE](LICENSE).
+Licença MIT, veja [LICENSE](LICENSE).
 
 ---
 
