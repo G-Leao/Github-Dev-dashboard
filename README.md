@@ -50,7 +50,7 @@ Páginas reais da aplicação (rotas em `src/App.jsx`):
 | **Relatórios** | `/u/:login/reports` | Janelas de 30 ou 90 dias, exportação em Markdown e narrativa opcional por IA |
 | **Saúde do repositório** | `/repo/:owner/:name` | Documentação, manutenção, práticas, stack, licença, testes e CI, com evidências |
 | **Metas e XP** | `/goals` | Metas de commits, dias ativos, estrelas e repositórios, com conquistas e níveis |
-| **Comparação** | `/compare?a=usuario&b=outro` | Perfis ou repositórios lado a lado em paralelo (avatar, linguagens, destaques; um lado inválido não apaga o outro), URL compartilhável, botão de inverter os lados, opinião opcional da IA nos perfis e resumo dos números sem IA quando ela está indisponível |
+| **Comparação** | `/compare?a=usuario&b=outro` | Perfis ou repositórios lado a lado em paralelo (avatar, linguagens, destaques; um lado inválido não apaga o outro), URL compartilhável, botão de inverter os lados, opinião opcional da IA nos perfis, resumo dos números sem IA quando ela está indisponível e exportação da comparação em Markdown |
 | **Favoritos** | `/favorites` | Repositórios favoritados, salvos na conta |
 | **Watchlist** | `/watchlist` | Acompanhamento de perfis de interesse |
 | **Configurações** | `/settings` | Preferências da conta, incluindo o perfil padrão exibido ao abrir o app |

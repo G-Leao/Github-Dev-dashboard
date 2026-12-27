@@ -6,7 +6,15 @@ import { AuthContext } from "../context/auth";
 import Compare from "../pages/Compare";
 import { api } from "../services/api";
 import { streamAsk } from "../services/aiApi";
-import { cleanCompareInput, compareSearchParams, readCompareQuery, validateCompare } from "../utils/compare";
+import {
+  cleanCompareInput,
+  compareSearchParams,
+  comparisonFileName,
+  comparisonMarkdown,
+  readCompareQuery,
+  validateCompare,
+} from "../utils/compare";
+import { downloadFile } from "../utils/formatters";
 
 vi.mock("../services/api", async (orig) => {
   const real = await orig();
@@ -14,6 +22,8 @@ vi.mock("../services/api", async (orig) => {
 });
 
 vi.mock("../services/aiApi", () => ({ streamAsk: vi.fn() }));
+
+vi.mock("../utils/formatters", async (orig) => ({ ...(await orig()), downloadFile: vi.fn() }));
 
 const side = (over = {}) => ({
   login: "octo",
@@ -224,5 +234,95 @@ describe("Fase 3: opinião da IA e resumo sem IA", () => {
       expect.anything(),
     );
     expect(screen.getByText("Ver o resumo dos números (sem IA)")).toBeInTheDocument();
+  });
+});
+
+describe("Fase 4: exportar a comparação em Markdown", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("perfis: tabela com melhor em negrito, linguagens, destaques e resumo sem IA", () => {
+    const data = payload();
+    const md = comparisonMarkdown({
+      mode: "profiles",
+      inputs: ["octo", "other"],
+      items: data.items,
+      errors: data.errors,
+      rows: data.rows,
+      summary: data.summary,
+      url: "https://exemplo.test/compare?a=octo&b=other",
+      generatedAt: "27/12/2026",
+    });
+    expect(md).toContain("# Comparação de perfis: @octo × @other");
+    expect(md).toContain("## Octo Cat ([@octo](https://github.com/octo))");
+    expect(md).toContain("- Python: 67%");
+    expect(md).toContain("[octo/alpha](https://github.com/octo/alpha) (5 estrelas, Python)");
+    expect(md).toContain("| Seguidores | **10** | 4 |");
+    expect(md).toContain("| Seguindo | 3 | 9 |");
+    expect(md).toContain("## Resumo dos números (sem IA)");
+    expect(md).toContain("Comparação no dashboard: https://exemplo.test/compare?a=octo&b=other");
+    expect(comparisonFileName("profiles", "octo", "other")).toBe("comparacao-octo-vs-other.md");
+  });
+
+  it("repositórios: saúde, tópicos e nome de arquivo com dono", () => {
+    const item = (full) => ({
+      repo: {
+        full_name: full,
+        html_url: `https://github.com/${full}`,
+        description: "faz | coisas",
+        stars: 1200,
+        forks: 30,
+        language: "JavaScript",
+        topics: ["dashboard"],
+      },
+      health: { score: 82 },
+      stale: false,
+    });
+    const md = comparisonMarkdown({
+      mode: "repos",
+      inputs: ["octo/alpha", "other/beta"],
+      items: [item("octo/alpha"), item("other/beta")],
+      rows: [{ label: "Estrelas", values: [1200, 900], better: "higher" }],
+      summary: null,
+    });
+    expect(md).toContain("# Comparação de repositórios: octo/alpha × other/beta");
+    expect(md).toContain("Nota de saúde: 82/100");
+    expect(md).toContain("Tópicos: dashboard");
+    expect(md).toContain("faz \\| coisas");
+    expect(md).toContain("| Estrelas | **1.200** | 900 |");
+    expect(comparisonFileName("repos", "octo/alpha", "other/beta")).toBe("comparacao-octo-alpha-vs-other-beta.md");
+  });
+
+  it("um lado com erro entra com a mensagem e não apaga o outro", () => {
+    const data = payload({
+      items: [side(), null],
+      errors: [null, { message: "Usuário não encontrado no GitHub." }],
+      rows: [{ label: "Seguidores", values: [10, null], better: "higher" }],
+      summary: null,
+    });
+    const md = comparisonMarkdown({
+      mode: "profiles",
+      inputs: ["octo", "naoexiste"],
+      items: data.items,
+      errors: data.errors,
+      rows: data.rows,
+      summary: data.summary,
+    });
+    expect(md).toContain("## Octo Cat");
+    expect(md).toContain("## @naoexiste");
+    expect(md).toContain("Não foi possível carregar este perfil: Usuário não encontrado no GitHub.");
+    expect(md).toContain("| Seguidores | 10 | sem dado |");
+  });
+
+  it("botão Baixar Markdown baixa o arquivo da comparação carregada", async () => {
+    api.compareProfiles.mockResolvedValue(payload());
+    const user = userEvent.setup();
+    renderPage("/compare?a=octo&b=other");
+    await user.click(await screen.findByRole("button", { name: "Baixar Markdown" }));
+    expect(downloadFile).toHaveBeenCalledTimes(1);
+    const [name, content, type] = downloadFile.mock.calls[0];
+    expect(name).toBe("comparacao-octo-vs-other.md");
+    expect(type).toBe("text/markdown");
+    expect(content).toContain("# Comparação de perfis: @octo × @other");
+    expect(content).toContain("| Seguidores | **10** | 4 |");
   });
 });
