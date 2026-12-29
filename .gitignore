@@ -13,6 +13,8 @@ node_modules/
 # Build
 dist/
 dist-ssr/
+# Ícones PNG do app, gerados no build por scripts/generate-icons.mjs
+public/icons/
 
 # Environment variables
 .env

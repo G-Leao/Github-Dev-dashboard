@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import Header from "./components/Header";
-import Sidebar from "./components/Sidebar";
+import Navbar from "./components/Navbar";
 import LoadingSkeleton from "./components/LoadingSkeleton";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { StateMessage } from "./components/StateMessage";
@@ -47,7 +47,7 @@ function Shell({ login }) {
   }, [login]);
   return (
     <div className="app">
-      <Sidebar login={login || lastLogin() || DEFAULT_LOGIN} />
+      <Navbar login={login || lastLogin() || DEFAULT_LOGIN} />
       <main className="main">
         <Header onSearch={(name) => navigate(`/u/${name}`)} />
         <div className="content">

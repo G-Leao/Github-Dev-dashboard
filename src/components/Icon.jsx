@@ -17,6 +17,10 @@ const PATHS = {
   followers: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 4.6a3.2 3.2 0 0 1 0 6.2" /><path d="M18 14.3c1.9.8 3 2.6 3 5.7" /></>,
   swap: <><path d="M4 7h13M13 3l4 4-4 4" /><path d="M20 17H7M11 13l-4 4 4 4" /></>,
   search: <><circle cx="11" cy="11" r="6" /><path d="M20 20l-4-4" /></>,
+  more: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
+  close: <><path d="M6 6l12 12M18 6L6 18" /></>,
+  install: <><path d="M12 3v11" /><path d="M7 10l5 5 5-5" /><path d="M4 19h16" /></>,
+  share: <><path d="M12 15V4" /><path d="M8 7l4-4 4 4" /><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" /></>,
 };
 
 export default function Icon({ name, size = 20, filled = false }) {
