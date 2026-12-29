@@ -28,7 +28,11 @@ async def test_dev_login_me_e_logout(client):
 async def test_dev_login_desativado(client):
     r = await client.post("/api/v1/auth/dev-login", json={"login": "x"})
     assert r.status_code == 404
-    assert (await client.get("/api/v1/auth/config")).json() == {"github": False, "dev_login": False, "legal_version": "2026-12-29"}
+    assert (await client.get("/api/v1/auth/config")).json() == {
+        "github": False,
+        "dev_login": False,
+        "legal_version": "2026-12-29",
+    }
 
 
 async def test_csrf_bloqueia_origem_estranha_com_cookie(client):
