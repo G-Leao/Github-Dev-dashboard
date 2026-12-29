@@ -18,6 +18,10 @@ class User(Base):
     name: Mapped[str | None] = mapped_column(String(255))
     avatar_url: Mapped[str | None] = mapped_column(Text)
     preferences: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    # Aceite dos textos legais: nulo em contas anteriores a este registro e no login com GitHub
+    # até a pessoa aceitar a versão vigente na tela Conta.
+    legal_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    legal_version: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

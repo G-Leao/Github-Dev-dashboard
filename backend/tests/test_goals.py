@@ -116,7 +116,15 @@ def test_conquistas_e_niveis():
 
 
 async def entrar(client):
-    r = await client.post("/api/v1/auth/register", json={"email": "g@example.com", "password": "senha-forte-123"})
+    r = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "g@example.com",
+            "password": "senha-forte-123",
+            "accept_legal": True,
+            "legal_version": "2026-12-29",
+        },
+    )
     assert r.status_code == 201
 
 
@@ -193,7 +201,15 @@ async def test_metas_sao_privadas_por_usuario(client, gh_mock):
         "goal"
     ]["id"]
     await client.post("/api/v1/auth/logout")
-    await client.post("/api/v1/auth/register", json={"email": "outra@example.com", "password": "senha-forte-123"})
+    await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "outra@example.com",
+            "password": "senha-forte-123",
+            "accept_legal": True,
+            "legal_version": "2026-12-29",
+        },
+    )
     assert (await client.get("/api/v1/me/goals")).json()["goals"] == []
     assert (await client.delete(f"/api/v1/me/goals/{gid}")).status_code == 404
     assert (await client.patch(f"/api/v1/me/goals/{gid}", json={"target": 1})).status_code == 404

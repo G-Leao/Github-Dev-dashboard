@@ -23,6 +23,8 @@ const Compare = lazy(() => import("./pages/Compare"));
 const Favorites = lazy(() => import("./pages/Favorites"));
 const Watchlist = lazy(() => import("./pages/Watchlist"));
 const Settings = lazy(() => import("./pages/Settings"));
+const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
+const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 
 const DEFAULT_LOGIN = "G-Leao";
 const LAST = "devdash:last-login";
@@ -97,6 +99,8 @@ export default function App() {
                 <Route path="/favorites" element={<Favorites />} />
                 <Route path="/watchlist" element={<Watchlist />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/privacidade" element={<Privacy />} />
+                <Route path="/termos" element={<Terms />} />
                 <Route path="*" element={<StateMessage title="Página não encontrada">Use o menu para voltar.</StateMessage>} />
               </Route>
             </Routes>

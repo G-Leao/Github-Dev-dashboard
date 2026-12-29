@@ -34,8 +34,25 @@ describe("AuthModal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Criar uma conta" }));
     await userEvent.type(screen.getByLabelText("E-mail"), "novo@example.com");
     await userEvent.type(screen.getByLabelText("Senha"), "senha-forte-123");
+    await userEvent.click(screen.getByLabelText(/Li e aceito/));
     await userEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
-    expect(p.onSignUp).toHaveBeenCalledWith("novo@example.com", "senha-forte-123");
+    expect(p.onSignUp).toHaveBeenCalledWith("novo@example.com", "senha-forte-123", true);
+  });
+
+  it("exige o aceite e mostra os links legais no cadastro e no login", async () => {
+    const p = setup();
+    expect(screen.getByRole("link", { name: "Política de Privacidade" })).toHaveAttribute("href", "/privacidade");
+    expect(screen.getByRole("link", { name: "Termos de Uso" })).toHaveAttribute("href", "/termos");
+    await userEvent.click(screen.getByRole("button", { name: "Criar uma conta" }));
+    expect(screen.getByRole("link", { name: "Política de Privacidade" })).toHaveAttribute("href", "/privacidade");
+    expect(screen.getByRole("link", { name: "Termos de Uso" })).toHaveAttribute("href", "/termos");
+    const checkbox = screen.getByLabelText(/Li e aceito/);
+    expect(checkbox).toBeRequired();
+    expect(checkbox).not.toBeChecked();
+    await userEvent.type(screen.getByLabelText("E-mail"), "novo@example.com");
+    await userEvent.type(screen.getByLabelText("Senha"), "senha-forte-123");
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
+    expect(p.onSignUp).not.toHaveBeenCalled();
   });
 
   it("exibe o botão do GitHub quando o servidor o habilita", () => {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { LoginNeeded } from "../components/AuthMenu";
 import { useToast } from "../context/toast";
 import { useAuth } from "../context/auth";
@@ -7,6 +7,7 @@ import { useFavorites } from "../context/favorites";
 import useApi from "../hooks/useApi";
 import { api } from "../services/api";
 import { downloadFile, formatDateTime } from "../utils/formatters";
+import { LEGAL_VERSION } from "../utils/legal";
 
 const WIDGET_LABELS = { profile: "Cartão do perfil", stats: "Números principais", repos_by_year: "Repositórios por ano", languages: "Linguagens e stacks" };
 const PROVIDERS = { email: "E-mail e senha", github: "GitHub" };
@@ -72,13 +73,15 @@ export default function Settings() {
 }
 
 function Account() {
-  const { user, saveName, setPreferences, logout } = useAuth();
+  const { user, saveName, setPreferences, logout, acceptLegal } = useAuth();
   const { favorites } = useFavorites();
   const navigate = useNavigate();
   const toast = useToast();
   const prefs = useApi(() => api.preferences(), []);
   const searches = useApi(() => api.searches(), []);
   const [confirm, setConfirm] = useState("");
+  const [legalChecked, setLegalChecked] = useState(false);
+  const [legalBusy, setLegalBusy] = useState(false);
 
   const current = user.preferences || {};
   const all = prefs.data?.available_widgets || Object.keys(WIDGET_LABELS);
@@ -103,7 +106,16 @@ function Account() {
   async function remove() {
     await api.deleteAccount();
     await logout();
-    toast("Sua conta e seus dados foram removidos.", "success");
+    toast("Sua conta foi excluída. Análises desvinculadas e dados públicos seguem a retenção descrita em Privacidade.", "success");
+  }
+
+  const legalCurrent = user.legal_version === LEGAL_VERSION;
+
+  async function registerLegalAcceptance() {
+    setLegalBusy(true);
+    const { error } = await acceptLegal();
+    setLegalBusy(false);
+    toast(error ? "Não foi possível registrar o aceite. Tente novamente." : "Aceite registrado. Obrigado.", error ? "error" : "success");
   }
 
   return (
@@ -141,9 +153,47 @@ function Account() {
 
       <section className="glass card profile-card">
         <h3>Privacidade</h3>
-        <p className="muted small">Guardamos seu e-mail, a senha (somente como hash Argon2), nome, favoritos, buscas, preferências e análises de IA. Tokens do GitHub não são armazenados.</p>
+        <p className="muted small">
+          Na sua conta ficam e-mail, nome de exibição, senha somente como hash Argon2 ou dados básicos do login com
+          GitHub, favoritos e notas, histórico de buscas, lista de acompanhamento, metas, preferências, sessões,
+          uso diário de IA e análises de IA com pergunta e resultado. O token OAuth do GitHub não é armazenado.
+          Dados públicos do GitHub também ficam em cache e snapshots para histórico e evolução.
+        </p>
+        <p className="legal-links">
+          <Link to="/privacidade">Política de Privacidade</Link>
+          <Link to="/termos">Termos de Uso</Link>
+        </p>
+        {legalCurrent ? (
+          <p className="muted small">
+            Aceite registrado para a versão {user.legal_version}
+            {user.legal_accepted_at ? ` em ${formatDateTime(user.legal_accepted_at)}` : ""}.
+          </p>
+        ) : (
+          <>
+            <p className="muted small">
+              {user.legal_version
+                ? `Seu aceite registrado é da versão ${user.legal_version}. A versão vigente é ${LEGAL_VERSION}.`
+                : `Ainda não há aceite registrado nesta conta. A versão vigente é ${LEGAL_VERSION}.`}
+            </p>
+            <label className="check auth-legal-check">
+              <input type="checkbox" checked={legalChecked} onChange={(e) => setLegalChecked(e.target.checked)} />
+              <span>
+                Li e aceito a <Link to="/privacidade">Política de Privacidade</Link> e os{" "}
+                <Link to="/termos">Termos de Uso</Link> vigentes.
+              </span>
+            </label>
+            <button className="btn ghost" disabled={!legalChecked || legalBusy} onClick={registerLegalAcceptance}>
+              {legalBusy ? "Registrando..." : "Registrar aceite"}
+            </button>
+          </>
+        )}
         <button className="btn ghost" onClick={exportAll}>Exportar meus dados</button>
-        <p className="muted small">Excluir remove todos os seus dados no Dev Dash. Isso inclui a conta e o login. Digite <strong>EXCLUIR</strong> para confirmar.</p>
+        <p className="muted small">
+          Excluir a conta remove os dados ligados ao seu usuário, incluindo sessões, favoritos, buscas,
+          acompanhamento, metas e preferências. Análises de IA podem permanecer desvinculadas da conta até a
+          retenção de 90 dias, e dados públicos de perfil em cache e snapshots seguem a retenção própria. Os
+          detalhes estão na Política de Privacidade. Digite <strong>EXCLUIR</strong> para confirmar.
+        </p>
         <div className="filters">
           <input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Confirmação" />
           <button className="btn danger" disabled={confirm !== "EXCLUIR"} onClick={remove}>Excluir meus dados</button>
