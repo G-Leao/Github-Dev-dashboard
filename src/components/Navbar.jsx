@@ -12,13 +12,13 @@ export default function Navbar({ login }) {
   const base = `/u/${login}`;
 
   const primary = [
-    [base, "overview", "Visão geral", true],
+    [base, "overview", "Visão geral", true, "Início"],
     [`${base}/repos`, "repos", "Repos"],
-    [`${base}/analytics`, "analytics", "Análise"],
-    [`${base}/ai`, "ai", "Opinião IA"],
-    ["/compare", "compare", "Comparar"],
+    [`${base}/ai`, "ai", "Opinião IA", false, "IA"],
   ];
   const secondary = [
+    [`${base}/analytics`, "analytics", "Análise"],
+    ["/compare", "compare", "Comparar"],
     [`${base}/evolution`, "evolution", "Evolução"],
     [`${base}/review`, "review", "Revisão"],
     [`${base}/reports`, "reports", "Relatórios"],
@@ -43,7 +43,7 @@ export default function Navbar({ login }) {
     };
   }, [sheetOpen]);
 
-  const item = (extraClass = "") => ([to, icon, label, end]) => (
+  const item = (extraClass = "") => ([to, icon, label, end, shortLabel]) => (
     <NavLink
       key={`${extraClass}-${to}`}
       to={to}
@@ -52,7 +52,10 @@ export default function Navbar({ login }) {
       aria-label={label}
     >
       <span className="nav-icon"><Icon name={icon} /></span>
-      <span className="nav-label">{label}</span>
+      <span className="nav-label">
+        <span className="nav-label-full">{label}</span>
+        <span className="nav-label-short">{shortLabel || label}</span>
+      </span>
     </NavLink>
   );
 

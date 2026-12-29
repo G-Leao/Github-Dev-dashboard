@@ -21,7 +21,7 @@ describe("navbar do app", () => {
 
   it("mostra os destinos principais e o botão Mais", () => {
     renderNavbar();
-    for (const label of ["Visão geral", "Repos", "Análise", "Opinião IA", "Comparar"]) {
+    for (const label of ["Visão geral", "Repos", "Opinião IA"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole("button", { name: /mais/i })).toBeInTheDocument();
@@ -33,12 +33,14 @@ describe("navbar do app", () => {
     await user.click(screen.getByRole("button", { name: /mais/i }));
     expect(screen.getByRole("dialog", { name: /mais funcionalidades/i })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Metas" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Análise" }).length).toBeGreaterThan(1);
+    expect(screen.getAllByRole("link", { name: "Comparar" }).length).toBeGreaterThan(1);
     await user.click(screen.getByRole("button", { name: /fechar menu/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("marca a rota atual como ativa", () => {
-    renderNavbar("/compare");
-    expect(screen.getByRole("link", { name: "Comparar" })).toHaveClass("active");
+    renderNavbar("/u/G-Leao/repos");
+    expect(screen.getByRole("link", { name: "Repos" })).toHaveClass("active");
   });
 });

@@ -1,4 +1,4 @@
-const CACHE = "devdash-v1";
+const CACHE = "devdash-v2";
 const PRECACHE = [
   "/",
   "/manifest.webmanifest",
