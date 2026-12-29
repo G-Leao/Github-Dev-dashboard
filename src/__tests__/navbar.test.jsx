@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import Navbar from "../components/Navbar";
+import appCss from "../styles/app.css?raw";
+import baseCss from "../styles/base.css?raw";
 
 vi.mock("../services/api", () => ({
   useGithubRate: () => ({ remaining: 42, limit: 60 }),
@@ -37,6 +39,12 @@ describe("navbar do app", () => {
     expect(screen.getAllByRole("link", { name: "Comparar" }).length).toBeGreaterThan(1);
     await user.click(screen.getByRole("button", { name: /fechar menu/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("não esconde os nomes dos itens no celular", () => {
+    expect(baseCss).not.toMatch(/\.nav-item span:last-child\s*{\s*display:\s*none/);
+    expect(appCss).toContain(".navbar .nav-item > .nav-label");
+    expect(appCss).toContain(".nav-sheet .nav-item > .nav-label");
   });
 
   it("marca a rota atual como ativa", () => {
