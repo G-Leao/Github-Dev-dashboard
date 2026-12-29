@@ -92,7 +92,9 @@ const qs = (o) => {
 export const api = {
   config: () => request("/auth/config"),
   me: () => request("/auth/me"),
-  register: (email, password, name) => request("/auth/register", { method: "POST", body: { email, password, name } }),
+  register: (email, password, acceptance) =>
+    request("/auth/register", { method: "POST", body: { email, password, ...acceptance } }),
+  acceptLegal: (acceptance) => request("/auth/legal-acceptance", { method: "POST", body: acceptance }),
   login: (email, password) => request("/auth/login", { method: "POST", body: { email, password } }),
   devLogin: (login) => request("/auth/dev-login", { method: "POST", body: { login } }),
   updateProfile: (name) => request("/auth/profile", { method: "PATCH", body: { name } }),

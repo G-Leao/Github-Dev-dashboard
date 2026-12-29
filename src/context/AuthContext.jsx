@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./auth";
 import { api } from "../services/api";
 import AuthModal from "../components/AuthModal";
+import { LEGAL_VERSION } from "../utils/legal";
 
 /** Contas do próprio backend: sessão em cookie HttpOnly. O front só pergunta "quem sou eu?" e envia o formulário. */
 export function AuthProvider({ children }) {
@@ -30,9 +31,18 @@ export function AuthProvider({ children }) {
       return { error };
     }
   }, [setUser]);
-  const signUp = useCallback(async (email, password) => {
+  const signUp = useCallback(async (email, password, acceptLegal) => {
     try {
-      setUser((await api.register(email, password)).user);
+      const acceptance = { accept_legal: Boolean(acceptLegal), legal_version: LEGAL_VERSION };
+      setUser((await api.register(email, password, acceptance)).user);
+      return {};
+    } catch (error) {
+      return { error };
+    }
+  }, [setUser]);
+  const acceptLegal = useCallback(async () => {
+    try {
+      setUser((await api.acceptLegal({ accept_legal: true, legal_version: LEGAL_VERSION })).user);
       return {};
     } catch (error) {
       return { error };
@@ -66,9 +76,9 @@ export function AuthProvider({ children }) {
       loading: state.loading,
       config,
       displayName: state.user?.name || state.user?.login || state.user?.email || "",
-      openLogin, logout, devLogin, signIn, signUp, saveName, setPreferences,
+      openLogin, logout, devLogin, signIn, signUp, saveName, setPreferences, acceptLegal,
     }),
-    [state, config, openLogin, logout, devLogin, signIn, signUp, saveName, setPreferences],
+    [state, config, openLogin, logout, devLogin, signIn, signUp, saveName, setPreferences, acceptLegal],
   );
 
   return (

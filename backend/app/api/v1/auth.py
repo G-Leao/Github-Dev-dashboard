@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import current_user, require_user, settings_dep
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.legal import LEGAL_VERSION
 from app.core.rate_limit import enforce
 from app.core.security import (
     SESSION_COOKIE,
@@ -57,6 +58,9 @@ def user_out(u: User) -> dict:
         ],
         "created_at": u.created_at.isoformat() if u.created_at else None,
         "preferences": u.preferences or {},
+        "legal_version": u.legal_version,
+        "legal_accepted_at": u.legal_accepted_at.isoformat() if u.legal_accepted_at else None,
+        "legal_current_version": LEGAL_VERSION,
     }
 
 
@@ -103,11 +107,26 @@ class Credentials(BaseModel):
 class Register(Credentials):
     password: str = Field(min_length=8, max_length=128)
     name: str | None = Field(default=None, max_length=60)
+    accept_legal: bool = False
+    legal_version: str | None = Field(default=None, max_length=32)
+
+
+def require_legal_acceptance(accept_legal: bool, legal_version: str | None) -> None:
+    if not accept_legal or legal_version != LEGAL_VERSION:
+        raise AppError(
+            "LEGAL_ACCEPTANCE_REQUIRED",
+            "Para continuar, aceite a Política de Privacidade e os Termos de Uso vigentes.",
+            422,
+        )
 
 
 @router.get("/config")
 async def auth_config(settings: Settings = Depends(settings_dep)):
-    return {"github": settings.oauth_enabled, "dev_login": bool(settings.dev_login_enabled)}
+    return {
+        "github": settings.oauth_enabled,
+        "dev_login": bool(settings.dev_login_enabled),
+        "legal_version": LEGAL_VERSION,
+    }
 
 
 @router.post("/register")
@@ -118,11 +137,14 @@ async def register(
     settings: Settings = Depends(settings_dep),
 ):
     enforce(f"register:{client_ip(request, settings)}", 10)
+    require_legal_acceptance(body.accept_legal, body.legal_version)
     user = User(
         email=body.email,
         password_hash=hash_password(body.password),
         login=re.sub(r"[^A-Za-z0-9_.-]", "", body.email.split("@")[0])[:39] or "usuario",
         name=(body.name or "").strip() or None,
+        legal_accepted_at=datetime.now(UTC),
+        legal_version=LEGAL_VERSION,
     )
     session.add(user)
     try:
@@ -163,6 +185,23 @@ async def update_profile(
     body: ProfileUpdate, session: AsyncSession = Depends(get_session), user: User = Depends(require_user)
 ):
     user.name = (body.name or "").strip() or None
+    await session.commit()
+    return {"user": user_out(user)}
+
+
+class LegalAcceptance(BaseModel):
+    accept_legal: bool = False
+    legal_version: str | None = Field(default=None, max_length=32)
+
+
+@router.post("/legal-acceptance")
+async def accept_legal(
+    body: LegalAcceptance, session: AsyncSession = Depends(get_session), user: User = Depends(require_user)
+):
+    """Registra o aceite da versão vigente para contas antigas e login com GitHub."""
+    require_legal_acceptance(body.accept_legal, body.legal_version)
+    user.legal_accepted_at = datetime.now(UTC)
+    user.legal_version = LEGAL_VERSION
     await session.commit()
     return {"user": user_out(user)}
 

@@ -1,9 +1,15 @@
 import pytest
 
 from app.core.config import Settings
+from app.core.legal import LEGAL_VERSION
 from tests.conftest import make_settings
 
-CRED = {"email": "Ana@Example.com", "password": "senha-forte-123"}
+CRED = {
+    "email": "Ana@Example.com",
+    "password": "senha-forte-123",
+    "accept_legal": True,
+    "legal_version": LEGAL_VERSION,
+}
 
 
 async def test_cadastro_login_e_me(client):
@@ -100,3 +106,47 @@ async def test_oauth_redireciona_com_state_e_escopo_minimo(client):
 def test_url_do_banco_e_normalizada(raw, esperado):
     assert Settings(_env_file=None, database_url=raw).database_url == esperado
     assert make_settings(database_url=raw).database_url == esperado
+
+
+async def test_cadastro_sem_aceite_e_recusado(client):
+    sem_aceite = {k: v for k, v in CRED.items() if k not in ("accept_legal", "legal_version")}
+    r = await client.post("/api/v1/auth/register", json=sem_aceite)
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "LEGAL_ACCEPTANCE_REQUIRED"
+    assert (await client.get("/api/v1/auth/me")).json()["user"] is None
+
+    versao_antiga = await client.post("/api/v1/auth/register", json={**CRED, "legal_version": "2000-01-01"})
+    assert versao_antiga.status_code == 422
+    assert versao_antiga.json()["error"]["code"] == "LEGAL_ACCEPTANCE_REQUIRED"
+
+
+async def test_aceite_fica_registrado_e_sai_na_exportacao(client):
+    r = await client.post("/api/v1/auth/register", json=CRED)
+    assert r.status_code == 201
+    user = r.json()["user"]
+    assert user["legal_version"] == LEGAL_VERSION
+    assert user["legal_current_version"] == LEGAL_VERSION
+    assert user["legal_accepted_at"]
+
+    exp = (await client.get("/api/v1/me/export")).json()
+    assert exp["legal_acceptance"] == {"version": LEGAL_VERSION, "accepted_at": user["legal_accepted_at"]}
+    assert exp["user"]["legal_version"] == LEGAL_VERSION
+
+
+async def test_conta_sem_registro_aceita_versao_vigente_depois(client):
+    # O dev-login simula uma conta antiga ou vinda do GitHub, sem registro de aceite.
+    r = await client.post("/api/v1/auth/dev-login", json={"login": "tester"})
+    assert r.status_code == 200
+    assert r.json()["user"]["legal_version"] is None
+    assert r.json()["user"]["legal_accepted_at"] is None
+
+    recusado = await client.post("/api/v1/auth/legal-acceptance", json={"accept_legal": False})
+    assert recusado.status_code == 422
+
+    ok = await client.post(
+        "/api/v1/auth/legal-acceptance",
+        json={"accept_legal": True, "legal_version": LEGAL_VERSION},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["user"]["legal_version"] == LEGAL_VERSION
+    assert ok.json()["user"]["legal_accepted_at"]

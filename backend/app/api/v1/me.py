@@ -303,6 +303,10 @@ async def export_data(user: User = Depends(require_user), session: AsyncSession 
     return {
         "exported_at": datetime.now(UTC).isoformat(),
         "user": user_out(user),
+        "legal_acceptance": {
+            "version": user.legal_version,
+            "accepted_at": iso(user.legal_accepted_at),
+        },
         "favorites": favs["items"],
         "searches": srch["items"],
         "watchlist": wl["items"],

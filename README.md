@@ -54,6 +54,8 @@ Páginas reais da aplicação (rotas em `src/App.jsx`):
 | **Favoritos** | `/favorites` | Repositórios favoritados, salvos na conta |
 | **Watchlist** | `/watchlist` | Acompanhamento de perfis de interesse |
 | **Configurações** | `/settings` | Preferências da conta, incluindo o perfil padrão exibido ao abrir o app |
+| **Privacidade** | `/privacidade` | Política de Privacidade pública, sem login |
+| **Termos** | `/termos` | Termos de Uso públicos, sem login |
 
 > A nota de saúde mede **sinais estruturais observáveis**, não a qualidade do código-fonte.
 
@@ -68,6 +70,14 @@ Páginas reais da aplicação (rotas em `src/App.jsx`):
 - Headers de segurança no frontend (`vercel.json`: CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) e na API (incluindo HSTS em produção).
 
 Visitantes podem usar as funcionalidades de leitura. Por padrão, a IA exige login (`AI_ALLOW_ANONYMOUS=false`).
+
+## Privacidade e termos
+
+Publiquei a [Política de Privacidade](https://github-dev-dashboard-one.vercel.app/privacidade) e os [Termos de Uso](https://github-dev-dashboard-one.vercel.app/termos) como páginas públicas do Dev Dash, acessíveis sem login pelas rotas `/privacidade` e `/termos`.
+
+Em resumo honesto: a conta é opcional, a senha fica somente como hash Argon2, o token OAuth do GitHub não é armazenado, dados públicos do GitHub ficam em cache e snapshots para histórico e evolução, e a IA com Gemini só recebe contexto quando um recurso de IA é acionado. Na tela Conta dá para exportar os dados em JSON, excluir a conta e registrar o aceite da versão vigente dos textos. O cadastro novo por e-mail exige esse aceite, com data e versão gravados no banco. Contas antigas e o login com GitHub seguem funcionando e podem registrar o aceite depois na tela Conta.
+
+A exclusão da conta remove os dados ligados ao usuário em cascata. Análises de IA podem permanecer desvinculadas até a retenção de 90 dias, e dados públicos de perfil em cache e snapshots seguem a retenção própria. Os prazos, operadores, cookies, direitos do titular e limites estão descritos nas páginas legais. Não afirmo auditoria externa nem conformidade total com a LGPD. Contato de privacidade: Dev.g.leao@gmail.com.
 
 ## Arquitetura
 
