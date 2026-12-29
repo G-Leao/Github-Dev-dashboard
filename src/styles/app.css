@@ -182,10 +182,12 @@
     line-height: 0;
   }
 
-  .navbar .nav-label {
+  /* Seletor forte de propósito: vence a regra antiga que escondia o último span do item. */
+  .navbar .nav-item > .nav-label {
     display: block;
     max-width: 100%;
     opacity: 1;
+    color: inherit;
     overflow: hidden;
     font-size: 0.68rem;
     font-weight: 650;
@@ -208,11 +210,11 @@
     flex-grow: 0;
   }
 
-  .navbar .nav-label-full {
+  .navbar .nav-item > .nav-label > .nav-label-full {
     display: none;
   }
 
-  .navbar .nav-label-short {
+  .navbar .nav-item > .nav-label > .nav-label-short {
     display: inline;
   }
 
@@ -292,19 +294,21 @@
     text-align: left;
   }
 
-  .nav-sheet .nav-label {
+  .nav-sheet .nav-item > .nav-label {
+    display: block;
     max-width: none;
     opacity: 1;
+    color: inherit;
     overflow: visible;
     font-size: 0.86rem;
     white-space: normal;
   }
 
-  .nav-sheet .nav-label-full {
+  .nav-sheet .nav-item > .nav-label > .nav-label-full {
     display: inline;
   }
 
-  .nav-sheet .nav-label-short {
+  .nav-sheet .nav-item > .nav-label > .nav-label-short {
     display: none;
   }
 }
@@ -323,7 +327,7 @@
     display: none;
   }
 
-  .navbar .nav-label {
+  .navbar .nav-item > .nav-label {
     font-size: 0.64rem;
   }
 }

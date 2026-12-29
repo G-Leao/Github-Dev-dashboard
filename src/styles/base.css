@@ -1474,9 +1474,6 @@ select option {
     min-height: 44px;
     padding: 0.55rem 0.25rem;
   }
-  .nav-item span:last-child {
-    display: none;
-  }
   .nav-icon {
     font-size: 1rem;
   }
