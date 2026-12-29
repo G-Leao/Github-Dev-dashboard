@@ -2,10 +2,14 @@
    Carregado por último: refina o shell sem reescrever as telas. */
 
 :root {
-  --bottom-nav-height: 68px;
+  --bottom-nav-height: 62px;
 }
 
 .navbar .nav-more {
+  display: none;
+}
+
+.navbar .nav-label-short {
   display: none;
 }
 
@@ -139,7 +143,7 @@
     padding: 0.45rem;
     border-radius: 20px;
     background:
-      linear-gradient(180deg, rgb(var(--surface-raised-rgb) / 0.94), rgb(var(--surface-base-rgb) / 0.96));
+      linear-gradient(180deg, rgb(var(--surface-raised-rgb)), rgb(var(--surface-base-rgb)));
     box-shadow: 0 18px 44px rgb(var(--black-rgb) / 0.5);
   }
 
@@ -152,7 +156,7 @@
 
   .navbar .nav-list {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.2rem;
     overflow: visible;
   }
@@ -166,7 +170,7 @@
     gap: 0.18rem;
     width: 100%;
     min-width: 0;
-    min-height: 56px;
+    min-height: 52px;
     padding: 0.42rem 0.1rem;
     border-radius: 14px;
     text-align: center;
@@ -181,8 +185,9 @@
   .navbar .nav-label {
     display: block;
     max-width: 100%;
+    opacity: 1;
     overflow: hidden;
-    font-size: 0.62rem;
+    font-size: 0.68rem;
     font-weight: 650;
     line-height: 1.15;
     text-overflow: ellipsis;
@@ -192,6 +197,27 @@
   .navbar .nav-item.active {
     background: rgb(var(--brand-rgb) / 0.16);
     box-shadow: inset 0 0 0 1px rgb(var(--brand-rgb) / 0.28);
+  }
+
+  /* Secundários só na folha Mais: regra mais forte que a que exibe os itens. */
+  .navbar .nav-list .nav-secondary {
+    display: none;
+  }
+
+  .navbar .nav-item.active {
+    flex-grow: 0;
+  }
+
+  .navbar .nav-label-full {
+    display: none;
+  }
+
+  .navbar .nav-label-short {
+    display: inline;
+  }
+
+  .header {
+    background: rgb(var(--surface-base-rgb) / 0.97);
   }
 
   .navbar .install-card {
@@ -225,6 +251,7 @@
 
   .nav-sheet {
     width: 100%;
+    background: rgb(var(--surface-base-rgb));
     max-height: min(78dvh, 620px);
     overflow-y: auto;
     padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom));
@@ -266,8 +293,19 @@
   }
 
   .nav-sheet .nav-label {
+    max-width: none;
+    opacity: 1;
+    overflow: visible;
     font-size: 0.86rem;
     white-space: normal;
+  }
+
+  .nav-sheet .nav-label-full {
+    display: inline;
+  }
+
+  .nav-sheet .nav-label-short {
+    display: none;
   }
 }
 
@@ -286,7 +324,7 @@
   }
 
   .navbar .nav-label {
-    font-size: 0.58rem;
+    font-size: 0.64rem;
   }
 }
 
