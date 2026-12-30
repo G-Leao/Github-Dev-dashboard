@@ -7,7 +7,7 @@ include = ["app*"]
 
 [project]
 name = "devdash-api"
-version = "0.1.0"
+version = "1.0.0"
 description = "API do GitHub Dev Dashboard (FastAPI + PostgreSQL)"
 requires-python = ">=3.12"
 dependencies = [
