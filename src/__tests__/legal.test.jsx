@@ -15,7 +15,7 @@ describe("páginas legais", () => {
     expect(screen.getAllByText(/hash Argon2/).length).toBeGreaterThan(0);
     expect(screen.getByText(/snapshots diários/)).toBeInTheDocument();
     expect(screen.getAllByText(/Google Gemini/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/permanecer desvinculada da conta até a retenção de 90 dias/)).toBeInTheDocument();
+    expect(screen.getByText(/análises de IA da conta, incluindo pergunta e resultado/)).toBeInTheDocument();
     expect(screen.getAllByText(/Dev\.g\.leao@gmail\.com/).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Termos de Uso" })).toHaveAttribute("href", "/termos");
   });

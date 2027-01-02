@@ -16,12 +16,15 @@ from app.api.v1.auth import user_out
 from app.api.v1.profiles import load_profile
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.core.security import SESSION_COOKIE, clear_cookie
+from app.core.rate_limit import enforce
+from app.core.security import SESSION_COOKIE, clear_cookie, verify_password
 from app.db.session import get_session
 from app.models import (
     AIAnalysis,
+    AIUsage,
     Favorite,
     GithubProfile,
+    Goal,
     ProfileSnapshot,
     Repository,
     SearchHistory,
@@ -292,12 +295,33 @@ async def put_preferences(
 
 @router.get("/export")
 async def export_data(user: User = Depends(require_user), session: AsyncSession = Depends(get_session)):
+    """Exportação completa dos dados da conta (direito de acesso/portabilidade)."""
+    enforce(f"export:{user.id}", 10)
     favs = await list_favorites(user, session)
-    srch = await searches(user, session)
     wl = await watchlist(user, session)
+    # Histórico completo, sem o agrupamento nem o teto da tela de pesquisas.
+    search_rows = (
+        await session.execute(
+            select(GithubProfile.display_login, SearchHistory.searched_at)
+            .join(SearchHistory, SearchHistory.profile_id == GithubProfile.id)
+            .where(SearchHistory.user_id == user.id)
+            .order_by(SearchHistory.searched_at.desc())
+        )
+    ).all()
+    goal_rows = (
+        await session.execute(
+            select(Goal, GithubProfile.display_login)
+            .join(GithubProfile, GithubProfile.id == Goal.profile_id)
+            .where(Goal.user_id == user.id)
+            .order_by(Goal.created_at)
+        )
+    ).all()
+    usage_rows = (
+        await session.execute(select(AIUsage).where(AIUsage.user_id == user.id).order_by(AIUsage.usage_date))
+    ).scalars()
     analyses = (
         await session.execute(
-            select(AIAnalysis).where(AIAnalysis.user_id == user.id).order_by(AIAnalysis.created_at.desc()).limit(500)
+            select(AIAnalysis).where(AIAnalysis.user_id == user.id).order_by(AIAnalysis.created_at.desc())
         )
     ).scalars()
     return {
@@ -307,23 +331,63 @@ async def export_data(user: User = Depends(require_user), session: AsyncSession 
             "version": user.legal_version,
             "accepted_at": iso(user.legal_accepted_at),
         },
+        "preferences": user.preferences or {},
         "favorites": favs["items"],
-        "searches": srch["items"],
+        "searches": [{"login": login, "searched_at": iso(at)} for login, at in search_rows],
         "watchlist": wl["items"],
+        "goals": [
+            {
+                "login": login,
+                "metric": g.metric,
+                "period": g.period,
+                "target": g.target,
+                "title": g.title,
+                "created_at": iso(g.created_at),
+            }
+            for g, login in goal_rows
+        ],
+        "ai_usage": [
+            {"date": u.usage_date.isoformat(), "requests": u.requests, "tokens": u.tokens} for u in usage_rows
+        ],
         "ai_analyses": [
-            {"kind": a.kind, "question": a.question, "result": a.result, "created_at": iso(a.created_at)}
+            {
+                "kind": a.kind,
+                "question": a.question,
+                "result": a.result,
+                "model": a.model,
+                "status": a.status,
+                "created_at": iso(a.created_at),
+            }
             for a in analyses
         ],
     }
 
 
+class DeleteAccount(BaseModel):
+    confirm: str = Field(max_length=16)
+    password: str | None = Field(default=None, max_length=128)
+
+
 @router.delete("/")
 async def delete_account(
+    body: DeleteAccount,
     response: Response,
     user: User = Depends(require_user),
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(settings_dep),
 ):
+    """Exclusão definitiva: confirmação explícita e, havendo senha, a senha atual.
+
+    As análises de IA da conta são apagadas junto (pergunta e resultado), em
+    vez de apenas desvinculadas. Dados públicos de perfil em cache/snapshots
+    seguem a retenção própria, como descrito na Política de Privacidade.
+    """
+    enforce(f"delete-account:{user.id}", 5)
+    if body.confirm != "EXCLUIR":
+        raise AppError("CONFIRMATION_REQUIRED", "Digite EXCLUIR para confirmar a exclusão da conta.", 422)
+    if user.password_hash and not verify_password(body.password or "", user.password_hash):
+        raise AppError("INVALID_CREDENTIALS", "A senha atual está incorreta.", 401)
+    await session.execute(delete(AIAnalysis).where(AIAnalysis.user_id == user.id))
     await session.execute(delete(User).where(User.id == user.id))
     await session.commit()
     clear_cookie(response, settings, SESSION_COOKIE)

@@ -80,6 +80,8 @@ function Account() {
   const prefs = useApi(() => api.preferences(), []);
   const searches = useApi(() => api.searches(), []);
   const [confirm, setConfirm] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState(null);
   const [legalChecked, setLegalChecked] = useState(false);
   const [legalBusy, setLegalBusy] = useState(false);
 
@@ -104,9 +106,15 @@ function Account() {
     downloadFile("devdash-meus-dados.json", JSON.stringify(d, null, 2), "application/json");
   }
   async function remove() {
-    await api.deleteAccount();
+    setDeleteError(null);
+    try {
+      await api.deleteAccount(deletePassword);
+    } catch (e) {
+      setDeleteError(e.code === "INVALID_CREDENTIALS" ? "A senha atual está incorreta." : e.message);
+      return;
+    }
     await logout();
-    toast("Sua conta foi excluída. Análises desvinculadas e dados públicos seguem a retenção descrita em Privacidade.", "success");
+    toast("Sua conta foi excluída. Dados públicos em cache e snapshots seguem a retenção descrita em Privacidade.", "success");
   }
 
   const legalCurrent = user.legal_version === LEGAL_VERSION;
@@ -190,14 +198,32 @@ function Account() {
         <button className="btn ghost" onClick={exportAll}>Exportar meus dados</button>
         <p className="muted small">
           Excluir a conta remove os dados ligados ao seu usuário, incluindo sessões, favoritos, buscas,
-          acompanhamento, metas e preferências. Análises de IA podem permanecer desvinculadas da conta até a
-          retenção de 90 dias, e dados públicos de perfil em cache e snapshots seguem a retenção própria. Os
-          detalhes estão na Política de Privacidade. Digite <strong>EXCLUIR</strong> para confirmar.
+          acompanhamento, metas, preferências e as análises de IA da conta, com pergunta e resultado. Dados
+          públicos de perfil em cache e snapshots seguem a retenção própria. Os detalhes estão na Política de
+          Privacidade. Digite <strong>EXCLUIR</strong> para confirmar
+          {user.providers?.includes("email") ? " e informe a senha atual" : ""}.
         </p>
         <div className="filters">
           <input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Confirmação" />
-          <button className="btn danger" disabled={confirm !== "EXCLUIR"} onClick={remove}>Excluir meus dados</button>
+          {user.providers?.includes("email") && (
+            <input
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              autoComplete="current-password"
+              placeholder="Senha atual"
+              aria-label="Senha atual para excluir a conta"
+            />
+          )}
+          <button
+            className="btn danger"
+            disabled={confirm !== "EXCLUIR" || (user.providers?.includes("email") && !deletePassword)}
+            onClick={remove}
+          >
+            Excluir meus dados
+          </button>
         </div>
+        {deleteError && <p className="auth-error" role="alert">{deleteError}</p>}
       </section>
     </div>
   );

@@ -69,7 +69,8 @@ class Settings(BaseSettings):
     retention_ai_days: int = 90
 
     dev_login_enabled: bool | None = None
-    admin_token: str | None = None
+    # Retenção na inicialização: alternativa ao agendador para instâncias que dormem sem uso.
+    retention_on_startup: bool = False
 
     @field_validator("database_url")
     @classmethod
@@ -97,6 +98,10 @@ class Settings(BaseSettings):
                 raise ValueError("DEV_LOGIN_ENABLED não pode estar ativo em produção")
             if not self.frontend_origin.startswith("https://"):
                 raise ValueError("FRONTEND_ORIGIN deve usar https em produção")
+            if not self.api_public_url.startswith("https://"):
+                raise ValueError("API_PUBLIC_URL deve usar https em produção")
+        if not 1 <= self.session_ttl_days <= 90:
+            raise ValueError("SESSION_TTL_DAYS deve ficar entre 1 e 90")
         return self
 
     @property

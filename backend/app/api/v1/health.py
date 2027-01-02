@@ -2,8 +2,11 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_gh
+from app.api.deps import get_gh, settings_dep
+from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.rate_limit import enforce
+from app.core.security import client_ip
 from app.db.session import get_session
 
 router = APIRouter(tags=["health"])
@@ -15,7 +18,12 @@ async def health():
 
 
 @router.get("/ready")
-async def ready(session: AsyncSession = Depends(get_session)):
+async def ready(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(settings_dep),
+):
+    enforce(f"ready:{client_ip(request, settings)}", 60)
     try:
         await session.execute(text("select 1"))
     except Exception as exc:
@@ -24,14 +32,9 @@ async def ready(session: AsyncSession = Depends(get_session)):
 
 
 @router.get("/rate-limit")
-async def rate_limit(request: Request):
+async def rate_limit(request: Request, settings: Settings = Depends(settings_dep)):
+    # Só a cota pública do GitHub; estatísticas internas do cache e o fato de
+    # haver token no servidor não são expostos sem autenticação.
+    enforce(f"rate-limit:{client_ip(request, settings)}", 60)
     rate = get_gh(request).rate
-    return {
-        "github": {
-            "limit": rate.limit,
-            "remaining": rate.remaining,
-            "reset": rate.reset,
-            "authenticated": rate.authenticated,
-        },
-        "cache": get_gh(request).cache_stats(),
-    }
+    return {"github": {"limit": rate.limit, "remaining": rate.remaining, "reset": rate.reset}}

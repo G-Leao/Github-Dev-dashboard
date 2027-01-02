@@ -31,7 +31,7 @@ async def test_dev_login_desativado(client):
     assert (await client.get("/api/v1/auth/config")).json() == {
         "github": False,
         "dev_login": False,
-        "legal_version": "2026-12-29",
+        "legal_version": "2027-01-01",
     }
 
 
@@ -98,7 +98,7 @@ async def test_watchlist_preferencias_exportar_e_excluir_conta(client, gh_mock):
     assert bad.status_code == 422
     exp = (await client.get("/api/v1/me/export")).json()
     assert exp["user"]["login"] == "tester" and exp["watchlist"]
-    assert (await client.delete("/api/v1/me/")).json() == {"deleted": True}
+    assert (await client.request("DELETE", "/api/v1/me/", json={"confirm": "EXCLUIR"})).json() == {"deleted": True}
     assert (await client.get("/api/v1/auth/me")).json() == {"user": None}
 
 

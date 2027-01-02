@@ -9,6 +9,7 @@ import json
 import random
 import time
 from collections.abc import AsyncIterator
+from urllib.parse import quote
 
 import httpx
 
@@ -121,7 +122,7 @@ class GeminiProvider:
                 await asyncio.sleep(wait)
 
     async def _attempt(self, model: str, payload: dict, deadline: float) -> AsyncIterator[dict]:
-        url = f"{self.s.gemini_base_url}/models/{model}:streamGenerateContent"
+        url = f"{self.s.gemini_base_url.rstrip('/')}/models/{quote(model, safe='')}:streamGenerateContent"
         started = time.monotonic()
         first_token_ms = None
         finish = None

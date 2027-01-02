@@ -27,6 +27,7 @@ from app.core.rate_limit import enforce
 from app.core.security import (
     SESSION_COOKIE,
     STATE_COOKIE,
+    check_csrf,
     clear_cookie,
     client_ip,
     hash_password,
@@ -136,6 +137,7 @@ async def register(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(settings_dep),
 ):
+    check_csrf(request, settings)
     enforce(f"register:{client_ip(request, settings)}", 10)
     require_legal_acceptance(body.accept_legal, body.legal_version)
     user = User(
@@ -165,6 +167,7 @@ async def password_login(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(settings_dep),
 ):
+    check_csrf(request, settings)
     enforce(f"login-ip:{client_ip(request, settings)}", 20)
     enforce(f"login-email:{body.email}", 8)
     user = (await session.execute(select(User).where(User.email == body.email))).scalar_one_or_none()
@@ -257,6 +260,9 @@ async def github_callback(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(settings_dep),
 ):
+    enforce(f"auth-callback:{client_ip(request, settings)}", 20)
+    if len(code) > 512 or len(state) > 256:
+        raise AppError("OAUTH_STATE_INVALID", "Falha na validação do login. Tente de novo.", 400)
     expected = request.cookies.get(STATE_COOKIE)
     if not settings.oauth_enabled or not code or not expected or not secrets.compare_digest(expected, state):
         raise AppError("OAUTH_STATE_INVALID", "Falha na validação do login. Tente de novo.", 400)
@@ -295,9 +301,13 @@ class DevLogin(BaseModel):
 
 @router.post("/dev-login")
 async def dev_login(
-    body: DevLogin, session: AsyncSession = Depends(get_session), settings: Settings = Depends(settings_dep)
+    body: DevLogin,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(settings_dep),
 ):
     """Somente desenvolvimento: cria uma sessão sem senha."""
+    check_csrf(request, settings)
     if not settings.dev_login_enabled:
         raise AppError("NOT_FOUND", "Recurso não encontrado.", 404)
     fake_id = -int(hashlib.sha1(body.login.lower().encode()).hexdigest()[:12], 16)

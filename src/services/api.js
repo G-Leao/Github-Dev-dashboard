@@ -130,7 +130,8 @@ export const api = {
   preferences: () => request("/me/preferences"),
   savePreferences: (p) => request("/me/preferences", { method: "PUT", body: p }),
   exportData: () => request("/me/export"),
-  deleteAccount: () => request("/me/", { method: "DELETE" }),
+  deleteAccount: (password) =>
+    request("/me/", { method: "DELETE", body: { confirm: "EXCLUIR", password: password || undefined } }),
 
   aiPresets: () => request("/ai/presets"),
   aiQuota: () => request("/ai/quota"),

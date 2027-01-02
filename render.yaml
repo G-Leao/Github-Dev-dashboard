@@ -28,6 +28,8 @@ services:
         value: "false"
       - key: SCHEDULER_ENABLED
         value: "false"
+      - key: RETENTION_ON_STARTUP
+        value: "true"
       - key: TRUST_PROXY
         value: "true"
       # Preenchidas no painel do Render (nunca versionadas):
