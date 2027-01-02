@@ -1,9 +1,12 @@
+import asyncio
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1 import router as v1_router
 from app.core.config import Settings, get_settings
@@ -29,7 +32,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             from app.services.scheduler import start_scheduler
 
             scheduler = start_scheduler(app.state.gh, settings)
+        retention_task = None
+        if settings.retention_on_startup and not settings.scheduler_enabled:
+            # Instâncias gratuitas dormem sem uso e o cron diário pode nunca
+            # disparar; rodar a retenção ao acordar mantém os prazos da
+            # política de privacidade sem depender de instância sempre ativa.
+            from app.services.scheduler import run_retention
+
+            async def _retention_once() -> None:
+                try:
+                    await run_retention(settings)
+                except Exception:  # noqa: BLE001 - retenção não pode derrubar a API
+                    log.exception("retention_on_startup_failed")
+
+            retention_task = asyncio.create_task(_retention_once())
         yield
+        if retention_task:
+            retention_task.cancel()
         if scheduler:
             scheduler.shutdown(wait=False)
         if getattr(app.state, "ai_provider", None):
@@ -56,7 +75,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
-        rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+        incoming = request.headers.get("x-request-id") or ""
+        rid = incoming if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", incoming) else uuid.uuid4().hex[:16]
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            length = request.headers.get("content-length")
+            if length and length.isdigit() and int(length) > 262_144:
+                return JSONResponse(
+                    {"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Requisição muito grande.", "request_id": rid}},
+                    status_code=413,
+                )
         token = request_id_var.set(rid)
         start = time.perf_counter()
         try:
@@ -69,6 +96,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.url.path.startswith("/api/"):
+            response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+            if any(request.url.path.startswith(f"/api/v1/{prefix}") for prefix in ("auth", "me", "ai")):
+                # Sessão, dados da conta e análises não podem ficar em cache
+                # compartilhado nem no navegador após o logout.
+                response.headers["Cache-Control"] = "no-store"
         if settings.env == "production":
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response

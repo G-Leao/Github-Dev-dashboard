@@ -413,7 +413,10 @@ async def analyze_repo(
     result = await ensure_profile(session, gh, settings, owner_l)
     repo = (
         await session.execute(
-            select(Repository).where(Repository.profile_id == result.profile.id, Repository.name.ilike(name))
+            select(Repository).where(
+                Repository.profile_id == result.profile.id,
+                Repository.name.ilike(name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"), escape="\\"),
+            )
         )
     ).scalar_one_or_none()
     if repo is None:

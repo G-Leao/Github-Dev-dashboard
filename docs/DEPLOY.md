@@ -24,6 +24,7 @@ Variáveis obrigatórias em produção:
 | `GITHUB_TOKEN` | Recomendado: 5.000 req/h e calendário de contribuições |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Opcional: botão "Entrar com GitHub". Callback `https://SEU-FRONT/api/v1/auth/github/callback` |
 | `SCHEDULER_ENABLED=false` | No plano gratuito o serviço dorme e os jobs não são confiáveis; ligue (`true`) só com instância sempre ativa, em **uma** instância apenas |
+| `RETENTION_ON_STARTUP=true` | Sem agendador, roda a rotina de retenção ao acordar a API (o Blueprint já traz ligado); com `SCHEDULER_ENABLED=true` ela é ignorada |
 | `TRUST_PROXY=true` | Atrás de proxy, para o limite de uso enxergar o IP real |
 
 A aplicação recusa iniciar em produção com `DEV_LOGIN_ENABLED=true`. O padrão é `gemini-3.5-flash-lite`, o modelo com folga no tier gratuito do Gemini; confira o nome em `GEMINI_MODEL` na documentação do Google — um modelo inexistente aparece como `AI_MODEL_UNAVAILABLE`.

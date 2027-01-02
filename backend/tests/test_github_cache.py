@@ -189,10 +189,11 @@ async def test_sync_sem_payload_novo_nao_chama_github_e_mantem_snapshot(client, 
     assert len(history["snapshots"]) == 1
 
 
-async def test_rate_limit_expoe_contadores_do_cache(client, gh_mock):
+async def test_rate_limit_expoe_so_a_cota_do_github(client, gh_mock):
     mock_octo(gh_mock)
     await client.get("/api/v1/profiles/octo")
     body = (await client.get("/api/v1/rate-limit")).json()
     assert body["github"]["remaining"] is not None
-    assert body["cache"]["memory_entries"] >= 1
-    assert body["cache"]["memory_max_entries"] == 256
+    # Estatísticas internas do cache e o fato de haver token não são públicos.
+    assert "cache" not in body
+    assert "authenticated" not in body["github"]

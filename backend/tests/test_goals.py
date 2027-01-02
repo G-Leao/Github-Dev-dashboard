@@ -122,7 +122,7 @@ async def entrar(client):
             "email": "g@example.com",
             "password": "senha-forte-123",
             "accept_legal": True,
-            "legal_version": "2026-12-29",
+            "legal_version": "2027-01-01",
         },
     )
     assert r.status_code == 201
@@ -207,7 +207,7 @@ async def test_metas_sao_privadas_por_usuario(client, gh_mock):
             "email": "outra@example.com",
             "password": "senha-forte-123",
             "accept_legal": True,
-            "legal_version": "2026-12-29",
+            "legal_version": "2027-01-01",
         },
     )
     assert (await client.get("/api/v1/me/goals")).json()["goals"] == []

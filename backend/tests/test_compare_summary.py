@@ -101,4 +101,4 @@ async def test_quota_avisa_ia_nao_configurada_sem_vazar_chave(client, gh_mock):
 
 
 def test_prompt_version_subiu_com_a_revisao_do_compare():
-    assert PROMPT_VERSION == "2.1"
+    assert PROMPT_VERSION == "2.2"

@@ -55,8 +55,15 @@ def _origin_of(url: str) -> str:
 
 
 def check_csrf(request: Request, settings: Settings) -> None:
-    """Em métodos que alteram dados e com cookie de sessão, exige Origin do front."""
-    if request.method not in UNSAFE_METHODS or SESSION_COOKIE not in request.cookies:
+    """Em métodos que alteram dados, exige Origin do front.
+
+    Vale com cookie de sessão e também nas rotas de autenticação sem sessão
+    (cadastro/login), para impedir login CSRF: um site de terceiros não pode
+    autenticar o navegador da vítima em uma conta do atacante.
+    """
+    if request.method not in UNSAFE_METHODS:
+        return
+    if SESSION_COOKIE not in request.cookies and "/auth/" not in request.url.path:
         return
     origin = request.headers.get("origin")
     allowed = {_origin_of(settings.frontend_origin), _origin_of(settings.api_public_url)}

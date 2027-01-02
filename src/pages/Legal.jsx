@@ -87,9 +87,9 @@ const PRIVACY_SECTIONS = [
   {
     title: "9. Retenção, exportação e exclusão",
     body: [
-      "A retenção configurada hoje é esta: eventos públicos e histórico de buscas por até 365 dias, análises de IA por até 90 dias, perfis públicos ociosos removidos pela rotina de retenção após o prazo configurado, sessões expiradas limpas e cache vencido limpo. Essas rotinas dependem do agendador estar ligado na instância que roda a API, então não prometo remoção em um instante exato.",
-      "Na tela Conta você exporta seus dados em JSON e exclui a conta. A exportação inclui os dados da conta que a API reúne hoje, incluindo o registro de aceite quando ele existe.",
-      "Excluir a conta remove os dados ligados ao seu usuário em cascata, como sessões, favoritos, buscas, acompanhamento, metas, preferências e uso diário de IA. Há dois limites importantes. Primeiro: análises de IA têm o vínculo com o usuário anulado na exclusão, então uma análise pode permanecer desvinculada da conta até a retenção de 90 dias. Segundo: dados públicos de perfil do GitHub em cache e snapshots não são apagados só porque você excluiu a sua conta, porque eles descrevem o perfil público pesquisado e seguem a rotina de retenção própria.",
+      "A retenção configurada hoje é esta: eventos públicos e histórico de buscas por até 365 dias, análises de IA por até 90 dias, perfis públicos ociosos removidos pela rotina de retenção após o prazo configurado, sessões expiradas limpas e cache vencido limpo. A rotina roda pelo agendador ou na inicialização da API, conforme a configuração da instância, então não prometo remoção em um instante exato.",
+      "Na tela Conta você exporta seus dados em JSON e exclui a conta. A exportação reúne dados da conta, registro de aceite quando ele existe, preferências, favoritos, histórico de buscas, acompanhamento, metas, uso de IA e análises de IA com pergunta e resultado.",
+      "Excluir a conta exige a confirmação digitada e, quando a conta tem senha, a senha atual. A exclusão remove os dados ligados ao seu usuário, como sessões, favoritos, buscas, acompanhamento, metas, preferências, uso diário de IA e as análises de IA da conta, incluindo pergunta e resultado. O limite que permanece é outro: dados públicos de perfil do GitHub em cache e snapshots não são apagados só porque você excluiu a sua conta, porque eles descrevem o perfil público pesquisado e seguem a rotina de retenção própria.",
       "Cópias em backup dependem do plano do Neon. Eu não prometo um backup automatizado próprio nem restauração em prazo garantido.",
     ],
   },
@@ -149,7 +149,7 @@ const TERMS_SECTIONS = [
       "Informe um e-mail válido e guarde a sua senha com cuidado. A atividade feita com a sua sessão é atribuída à sua conta.",
       "Não compartilhe a sua senha e encerre a sessão em aparelhos de outras pessoas.",
       "Avise pelo e-mail Dev.g.leao@gmail.com se suspeitar de uso indevido da sua conta.",
-      "Você pode excluir a conta na tela Conta. A exclusão segue os limites explicados na Política de Privacidade, incluindo análises desvinculadas até a retenção e dados públicos em cache e snapshots.",
+      "Você pode excluir a conta na tela Conta. A exclusão segue os limites explicados na Política de Privacidade, incluindo dados públicos em cache e snapshots que seguem a retenção própria.",
     ],
   },
   {

@@ -66,7 +66,9 @@ Páginas reais da aplicação (rotas em `src/App.jsx`):
 - Login com GitHub opcional (escopo `read:user`); o token do GitHub não é armazenado.
 - Favoritos, buscas, watchlist e preferências salvos na conta.
 - Exportação e exclusão dos dados pessoais.
-- Limite de tentativas e validação de origem em operações de escrita.
+- Limite de tentativas e validação de origem em operações de escrita, incluindo cadastro e login.
+- Exclusão de conta com confirmação no servidor e senha atual quando a conta tem senha; exportação completa em JSON (favoritos, buscas, acompanhamento, metas, preferências, uso e análises de IA).
+- Respostas de autenticação, conta e IA com `Cache-Control: no-store` e teto de tamanho do corpo das requisições.
 - Headers de segurança no frontend (`vercel.json`: CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) e na API (incluindo HSTS em produção).
 
 Visitantes podem usar as funcionalidades de leitura. Por padrão, a IA exige login (`AI_ALLOW_ANONYMOUS=false`).
@@ -77,7 +79,7 @@ Publiquei a [Política de Privacidade](https://github-dev-dashboard-one.vercel.a
 
 Em resumo honesto: a conta é opcional, a senha fica somente como hash Argon2, o token OAuth do GitHub não é armazenado, dados públicos do GitHub ficam em cache e snapshots para histórico e evolução, e a IA com Gemini só recebe contexto quando um recurso de IA é acionado. Na tela Conta dá para exportar os dados em JSON, excluir a conta e registrar o aceite da versão vigente dos textos. O cadastro novo por e-mail exige esse aceite, com data e versão gravados no banco. Contas antigas e o login com GitHub seguem funcionando e podem registrar o aceite depois na tela Conta.
 
-A exclusão da conta remove os dados ligados ao usuário em cascata. Análises de IA podem permanecer desvinculadas até a retenção de 90 dias, e dados públicos de perfil em cache e snapshots seguem a retenção própria. Os prazos, operadores, cookies, direitos do titular e limites estão descritos nas páginas legais. Não afirmo auditoria externa nem conformidade total com a LGPD. Contato de privacidade: Dev.g.leao@gmail.com.
+A exclusão da conta remove os dados ligados ao usuário em cascata, incluindo as análises de IA da conta com pergunta e resultado. Dados públicos de perfil em cache e snapshots seguem a retenção própria. Os prazos, operadores, cookies, direitos do titular e limites estão descritos nas páginas legais. Não afirmo auditoria externa nem conformidade total com a LGPD. Contato de privacidade: Dev.g.leao@gmail.com.
 
 ## Arquitetura
 

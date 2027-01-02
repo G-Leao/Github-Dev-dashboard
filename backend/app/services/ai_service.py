@@ -39,8 +39,8 @@ class Turn(BaseModel):
 class AskBody(BaseModel):
     login: str = Field(pattern=LOGIN_RE)
     kind: Kind = "chat"
-    question: str | None = None
-    repo: str | None = None  # "dono/nome" (repo_review)
+    question: str | None = Field(default=None, max_length=2000)
+    repo: str | None = Field(default=None, max_length=140)  # "dono/nome" (repo_review)
     other: str | None = Field(default=None, pattern=LOGIN_RE)  # compare
     period: Literal["month", "quarter"] = "month"  # report
     history: list[Turn] = Field(default_factory=list, max_length=6)
